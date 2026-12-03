@@ -161,3 +161,28 @@ create trigger on_auth_user_created
 create policy profiles_update_admin on public.profiles for update to authenticated
   using (public.my_role() in ('jefe','admin'))
   with check (public.my_role() in ('jefe','admin'));
+
+
+-- Integridad: una cama solo puede tener un ingreso activo a la vez.
+create unique index if not exists encounters_one_active_bed
+on public.encounters(bed_id) where status='active';
+
+-- Integridad: un paciente no puede tener dos ingresos activos.
+create unique index if not exists encounters_one_active_patient
+on public.encounters(patient_id) where status='active';
+
+-- Auditoría automática de cambios de cama.
+create or replace function public.audit_bed_change()
+returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  if old.status is distinct from new.status then
+    insert into public.audit_logs(actor_id,action,entity,entity_id,details)
+    values(coalesce(new.updated_by,auth.uid()),'bed_status_change','bed',new.id::text,
+           jsonb_build_object('from',old.status,'to',new.status,'code',new.code));
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists beds_audit_change on public.beds;
+create trigger beds_audit_change after update on public.beds
+for each row execute procedure public.audit_bed_change();
