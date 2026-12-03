@@ -3770,7 +3770,7 @@ function v7RenderCensusIntelligence(){
  const B=beds||[],E=enc||[];
  const map={};
  B.forEach(b=>{const key=b.area_id||'other';if(!map[key])map[key]={name:b.areas?.name||'Área',total:0,op:0,occ:0,notes:0};map[key].total++;if(b.is_operational&&b.status!=='closed')map[key].op++;if(E.some(e=>e.bed_id===b.id)){map[key].occ++;const p=E.find(e=>e.bed_id===b.id)?.patients;if(p?.note)map[key].notes++;}});
- const rows=Object.values(map).map(x=>{const pct=x.op?Math.round(x.occ/x.op*100):0;const pressure=pct>=90?'CRÍTICA':pct>=80?'ALTA':pct>=70?'MODERADA':'ESTABLE';return {...x,pct,pressure};});
+ const rows=Object.values(map).map(x=>{const pct=x.op?Math.round(x.occ/x.op*100):0;const pressure=pct>=90?'CRÍTICA':pct>=80?'COLAPSADO':pct>=70?'VÍAS DE COLAPSO':'ESTABLE';return {...x,pct,pressure};});
  box.innerHTML=rows.map(x=>'<div class="v7-census-row" style="padding:9px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between"><b>'+esc(x.name)+'</b><span><b>'+x.pct+'%</b> · '+esc(x.pressure)+'</span></div><small>'+x.occ+' ocupadas / '+x.op+' operacionales · '+x.notes+' con elemento particular registrado</small><div style="height:6px;background:var(--line);border-radius:8px;margin-top:5px"><div style="height:100%;width:'+Math.min(x.pct,100)+'%;background:currentColor;border-radius:8px"></div></div></div>').join('');
 }
 
