@@ -3538,9 +3538,12 @@ function v7RenderPatientFlow(){
   if(!rows.length){box.innerHTML='<div class="muted">No hay ingresos activos sincronizados.</div>';return;}
   box.innerHTML=rows.map(e=>{
     const p=e.patients||{},b=e.beds||{};
-    return '<div class="v7-row" style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)">'+
-      '<div><b>'+esc(p.hc||'HC')+'</b> · '+esc(b.code||'')+'<br><small>'+esc(p.diagnosis||'Sin diagnóstico registrado')+'</small></div>'+
-      '<div style="display:flex;gap:5px"><button class="btn sm ghost" onclick="v7Discharge(\''+e.id+'\')">Egreso</button></div></div>';
+    return '<div class="v7-row" style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)">'+
+      '<div style="min-width:0"><b>'+esc(p.hc||'HC')+'</b> · <b>'+esc(b.code||'')+'</b><br>'+
+      '<span>👤 '+esc(p.age_text||'Edad no registrada')+' · 🩺 '+esc(p.diagnosis||'Diagnóstico pendiente')+'</span>'+
+      (p.note?'<br><small>📌 '+esc(p.note)+'</small>':'')+
+      '</div>'+
+      '<div style="display:flex;gap:5px;flex-shrink:0"><button class="btn sm ghost" onclick="v7Discharge(\\''+e.id+'\\')">Egreso</button></div></div>';
   }).join('');
 }
 async function v7Discharge(id){
