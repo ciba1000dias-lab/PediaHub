@@ -3508,6 +3508,41 @@ function hpjrmOpenLogin(){
   if(!window.HPJRM_REMOTE.enabled){toast('Backend aún no configurado','warn');return;}
   window.HPJRM_REMOTE.signIn(email,password).then(()=>toast('Sesión iniciada','ok')).catch(e=>toast('No se pudo iniciar sesión: '+(e.message||'error'),'err'));
 }
+
+// v7 patient flow helpers
+async function hpjrmRemoteEncounters(){
+  const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client, u=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user;
+  if(!sb||!u)return [];
+  const {data,error}=await sb.from('encounters').select('id,status,admitted_at,discharged_at,patient_id,bed_id,patients(hc,age_text,diagnosis,note),beds(code,label,area_id)').eq('status','active').order('admitted_at',{ascending:false});
+  if(error){console.warn(error);return []} return data||[];
+}
+async function hpjrmDischargeEncounter(id){
+  const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client,u=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user;
+  if(!sb||!u)return false;
+  const {data:e,error}=await sb.from('encounters').select('id,bed_id,patient_id').eq('id',id).single();
+  if(error)throw error;
+  const {error:ue}=await sb.from('encounters').update({status:'discharged',discharged_at:new Date().toISOString()}).eq('id',id);
+  if(ue)throw ue;
+  const {data:b}=await sb.from('beds').select('code').eq('id',e.bed_id).single();
+  if(b)await window.HPJRM_REMOTE.updateBed(b.code,'free');
+  await sb.from('audit_logs').insert({actor_id:u.id,action:'discharge',entity:'encounter',entity_id:id,details:{bed:b&&b.code||null}});
+  return true;
+}
+async function hpjrmTransferEncounter(id,newBedCode){
+  const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client,u=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user;
+  if(!sb||!u)return false;
+  const {data:e,error}=await sb.from('encounters').select('id,bed_id').eq('id',id).single(); if(error)throw error;
+  const {data:nb,error:ne}=await sb.from('beds').select('id,code,status').eq('code',newBedCode).single(); if(ne)throw ne;
+  if(nb.status!=='free')throw new Error('La nueva cama no está disponible');
+  const {data:ob}=await sb.from('beds').select('code').eq('id',e.bed_id).single();
+  const {error:ue}=await sb.from('encounters').update({bed_id:nb.id}).eq('id',id); if(ue)throw ue;
+  if(ob)await window.HPJRM_REMOTE.updateBed(ob.code,'free');
+  await window.HPJRM_REMOTE.updateBed(nb.code,'occupied');
+  await sb.from('audit_logs').insert({actor_id:u.id,action:'transfer',entity:'encounter',entity_id:id,details:{from:ob&&ob.code||null,to:nb.code}});
+  return true;
+}
+window.HPJRM_PATIENT_FLOW={list:hpjrmRemoteEncounters,discharge:hpjrmDischargeEncounter,transfer:hpjrmTransferEncounter};
+
 /* ===== FIN v7 BACKEND RUNTIME ===== */
 
 </script>
