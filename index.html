@@ -3716,6 +3716,31 @@ async function hpjrmLogout(){
  hpjrmRenderAuthBox();hpjrmRenderAuth&&hpjrmRenderAuth();
 }
 
+
+/* ===== v7 ROLE GUARDS ===== */
+window.HPJRM_PERMISSIONS={
+ guardia:{patient_write:true,bed_operate:true,event_write:true,support_write:true,medication_report:true,admin:false},
+ jefe:{patient_write:true,bed_operate:true,event_write:true,support_write:true,medication_report:true,admin:true},
+ admin:{patient_write:true,bed_operate:true,event_write:true,support_write:true,medication_report:true,admin:true}
+};
+function hpjrmRole(){
+ return (window.HPJRM_REMOTE&&window.HPJRM_REMOTE.profile&&window.HPJRM_REMOTE.profile.role)||'guardia';
+}
+function hpjrmCan(action){
+ const p=window.HPJRM_PERMISSIONS[hpjrmRole()]||window.HPJRM_PERMISSIONS.guardia;
+ return !!p[action];
+}
+function hpjrmRequire(action){
+ if(hpjrmCan(action))return true;
+ toast('Acción no disponible para este perfil','err');return false;
+}
+function hpjrmApplyRoleUI(){
+ const jefe=hpjrmRole()!=='guardia';
+ document.querySelectorAll('[data-role="jefe"]').forEach(el=>el.style.display=jefe?'':'none');
+ document.querySelectorAll('[data-role="guardia-or-jefe"]').forEach(el=>el.style.display='');
+ const badge=$('v7RoleBadge');if(badge)badge.textContent=hpjrmRole().toUpperCase();
+}
+
 /* ===== FIN v7 BACKEND RUNTIME ===== */
 
 </script>
