@@ -9,10 +9,10 @@
 </style>
 </head>
 <body>
-<header class="head"><div class="logo">🛏️</div><div><b>HPJRM · Censo y Mapa de Camas</b><small>Centro de mando · Servicio de Pediatría</small></div></header>
+<header class="head"><div class="logo">🛏️</div><div style="flex:1"><b>HPJRM · Censo y Mapa de Camas</b><small>Centro de mando · Servicio de Pediatría</small></div><a href="index.html" style="color:#fff;text-decoration:none;font-size:22px" title="Volver al centro de mando">⌂</a></header>
 <main class="wrap">
 <section class="card">
-<h2>📊 Censo diario</h2><div class="mut">Los datos se guardan localmente en este dispositivo. El mapa no sustituye el registro manual del servicio.</div>
+<h2>📊 Censo diario</h2><div class="mut">Base estructural: 108 espacios físicos · 94 operacionales · 14 no disponibles. El mapa es editable y se guarda localmente; no sustituye el registro manual del servicio.</div>
 <div class="row" style="margin-top:10px"><div class="field"><label>Fecha</label><input id="fecha" type="date" onchange="render()"></div><div class="field"><label>Ingresos</label><input id="ing" type="number" min="0" value="0" onchange="render()"></div><div class="field"><label>Egresos</label><input id="egr" type="number" min="0" value="0" onchange="render()"></div><div class="field"><label>Traslados</label><input id="tra" type="number" min="0" value="0" onchange="render()"></div></div>
 <div class="grid" style="margin-top:10px" id="stats"></div><div id="alerts"></div>
 <div style="margin-top:10px"><button class="btn g" onclick="saveCenso()">💾 Guardar censo del día</button> <button class="btn gray" onclick="resetDay()">↺ Limpiar movimientos</button></div>
@@ -49,11 +49,11 @@ function status(b){return data.beds[b.id]|| (b.closed?"closed":"free")}
 function counts(){let a=allBeds(),c={free:0,occupied:0,closed:0,reserved:0,isolation:0};a.forEach(b=>{let s=status(b);if(s==="occupied")c.occupied++;else if(s==="closed")c.closed++;else if(s==="reserved")c.reserved++;else if(s==="isolation")c.isolation++;else c.free++});return c}
 function render(){
  let f=document.getElementById("fecha");if(!f.value)f.value=today();
- let c=counts(), operational=Math.max(0,OPS-c.closed), occ=c.occupied, idx=operational?(occ/operational*100):0;
+ let c=counts(), operational=Math.max(0,PHYS-c.closed), occ=c.occupied, idx=operational?(occ/operational*100):0;
  document.getElementById("stats").innerHTML=[
- ["108","Espacios físicos"],[String(operational),"Operacionales"],[String(c.closed+UNAV),"No disponibles*"],[String(occ),"Ocupadas"],[String(c.free),"Disponibles"],[idx.toFixed(1)+"%","Índice ocupacional"]
+ ["108","Espacios físicos"],[String(operational),"Operacionales"],[String(c.closed),"No disponibles"],[String(occ),"Ocupadas"],[String(c.free),"Disponibles"],[idx.toFixed(1)+"%","Índice ocupacional"]
  ].map(x=>'<div class="stat"><div class="n">'+x[0]+'</div><div class="l">'+x[1]+'</div></div>').join("");
- let bal=(parseInt(document.getElementById("ing").value||0)-parseInt(document.getElementById("egr").value||0));
+ 
  document.getElementById("alerts").innerHTML=idx>=90?'<div class="alert r"><b>⚠️ Alta ocupación.</b> El índice supera 90%. Valore capacidad de respuesta y proyección por área.</div>':idx>=80?'<div class="alert"><b>🟡 Vigilancia.</b> Ocupación elevada. Mantenga seguimiento.</div>':'<div class="alert g"><b>🟢 Sin alerta global.</b> Ocupación dentro de rango operativo de referencia.</div>';
  renderMap();renderChart();renderHistory();
 }
@@ -69,7 +69,7 @@ function renderMap(){
 function cycle(id){let order=["free","occupied","reserved","isolation","closed"],s=data.beds[id]||"free";data.beds[id]=order[(order.indexOf(s)+1)%order.length];localStorage.setItem(KEY,JSON.stringify(data));render()}
 function saveCenso(){
  let f=document.getElementById("fecha").value,c=counts(),ing=+document.getElementById("ing").value||0,egr=+document.getElementById("egr").value||0,tra=+document.getElementById("tra").value||0;
- data.history=data.history||[];data.history=data.history.filter(x=>x.fecha!==f);data.history.push({fecha:f,occupied:c.occupied,operational:OPS-c.closed,ing,egr,tra,idx:((c.occupied/Math.max(1,OPS-c.closed))*100).toFixed(1)});data.history.sort((a,b)=>a.fecha.localeCompare(b.fecha));localStorage.setItem(KEY,JSON.stringify(data));render();alert("Censo guardado: "+f)}
+ data.history=data.history||[];data.history=data.history.filter(x=>x.fecha!==f);data.history.push({fecha:f,occupied:c.occupied,operational:PHYS-c.closed,ing,egr,tra,idx:((c.occupied/Math.max(1,PHYS-c.closed))*100).toFixed(1)});data.history.sort((a,b)=>a.fecha.localeCompare(b.fecha));localStorage.setItem(KEY,JSON.stringify(data));render();alert("Censo guardado: "+f)}
 function resetDay(){document.getElementById("ing").value=0;document.getElementById("egr").value=0;document.getElementById("tra").value=0;render()}
 function renderChart(){let h=(data.history||[]).slice(-10),mx=100;document.getElementById("chart").innerHTML=h.length?h.map(x=>'<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:72px;font-size:.72em">'+esc(x.fecha)+'</span><div style="flex:1;height:14px;background:#e8ecf2;border-radius:10px;overflow:hidden"><i style="display:block;height:100%;width:'+Math.min(mx,+x.idx)+'%;background:linear-gradient(90deg,#1f8a4c,#f59e0b,#c8102e)"></i></div><b style="width:48px;text-align:right">'+esc(x.idx)+'%</b></div>').join(""):'<div class="mut">Aún no hay censos guardados.</div>'}
 function renderHistory(){let h=[...(data.history||[])].reverse();document.getElementById("history").innerHTML=h.length?h.slice(0,12).map(x=>'<div class="hist"><b>'+esc(x.fecha)+'</b> · '+esc(x.idx)+'% ocupación · '+x.occupied+' ocupadas · Ingresos '+x.ing+' · Egresos '+x.egr+' · Traslados '+x.tra+'</div>').join(""):'<div class="mut">Sin registros.</div>'}
