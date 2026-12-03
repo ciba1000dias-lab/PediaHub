@@ -3520,8 +3520,8 @@ async async function v7RenderOps(){
  box.innerHTML='<div class="grid2"><div><b>🚨 Eventos abiertos:</b> '+d.events.length+'<br><b>⚠️ Alta prioridad:</b> '+critical.length+'</div><div><b>📢 Apoyos pendientes:</b> '+pending+'<br><b>💊 Familias no disponibles:</b> '+unavailable.length+'</div></div>'+
  (critical.length?'<div style="margin-top:8px"><b>Atención prioritaria</b><br>'+critical.slice(0,5).map(x=>'• '+esc(x.title)+' <small>('+esc(x.priority)+')</small>').join('<br>')+'</div>':'');
 }
-async function v7NewSupport(){const m=prompt('¿Qué apoyo necesita la guardia?');if(!m)return;try{await hpjrmCreateSupport(m,'high');toast('Solicitud enviada al Centro de Mando','ok');v7RenderOps();}catch(e){toast(e.message||'Error','err')}}
-async function v7NewEvent(){const t=prompt('Título del evento');if(!t)return;const d=prompt('Descripción breve')||'';try{await hpjrmCreateEvent(t,d,'normal','guardia');toast('Evento registrado','ok');v7RenderOps();}catch(e){toast(e.message||'Error','err')}}
+async function v7NewSupport(){const m=prompt('¿Qué apoyo necesita la guardia?');if(!m)return;try{if(navigator.onLine&&window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user)await hpjrmCreateSupport(m,'high');else HPJRM_OUTBOX.add({type:'support',message:m,priority:'high'});toast(navigator.onLine?'Solicitud enviada al Centro de Mando':'Guardada; se enviará al recuperar conexión','ok');v7RenderOps();}catch(e){HPJRM_OUTBOX.add({type:'support',message:m,priority:'high'});toast('Guardada para sincronización','ok')}}
+async function v7NewEvent(){const t=prompt('Título del evento');if(!t)return;const d=prompt('Descripción breve')||'';try{if(navigator.onLine&&window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user)await hpjrmCreateEvent(t,d,'normal','guardia');else HPJRM_OUTBOX.add({type:'event',title:t,description:d,priority:'normal',eventType:'guardia'});toast(navigator.onLine?'Evento registrado':'Guardado; se enviará al recuperar conexión','ok');v7RenderOps();}catch(e){HPJRM_OUTBOX.add({type:'event',title:t,description:d,priority:'normal',eventType:'guardia'});toast('Guardado para sincronización','ok')}}
 
 function v7RenderPatientFlow(){
   const box=$('v7FlowBody'); if(!box)return;
@@ -3617,6 +3617,32 @@ async function hpjrmSetMedication(id,available,quantity){
   if(error)throw error;
 }
 window.HPJRM_OPS={data:hpjrmRemoteData,event:hpjrmCreateEvent,support:hpjrmCreateSupport,medication:hpjrmSetMedication};
+
+
+/* ===== v7 OFFLINE QUEUE ===== */
+(function(){
+ const KEY='hpjrm_v7_outbox';
+ window.HPJRM_OUTBOX={
+  get(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}},
+  save(a){localStorage.setItem(KEY,JSON.stringify(a))},
+  add(op){const a=this.get();a.push({...op,id:uuid(),queued_at:new Date().toISOString()});this.save(a);return a.length},
+  async flush(){
+   const r=window.HPJRM_REMOTE,sb=r&&r.client,u=r&&r.user;if(!sb||!u)return {sent:0,pending:this.get().length};
+   const a=this.get(),keep=[];let sent=0;
+   for(const op of a){
+    try{
+     if(op.type==='support') await hpjrmCreateSupport(op.message,op.priority);
+     else if(op.type==='event') await hpjrmCreateEvent(op.title,op.description,op.priority,op.eventType);
+     else if(op.type==='medication') await hpjrmSetMedication(op.idRef,op.available,op.quantity);
+     else throw new Error('unknown');
+     sent++;
+    }catch(e){keep.push(op)}
+   }
+   this.save(keep);return {sent,pending:keep.length};
+  }
+ };
+ window.addEventListener('online',async()=>{if(window.HPJRM_OUTBOX){const x=await window.HPJRM_OUTBOX.flush();if(x.sent)toast('Sincronizados '+x.sent+' cambios pendientes','ok');}});
+})();
 
 /* ===== FIN v7 BACKEND RUNTIME ===== */
 
