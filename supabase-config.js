@@ -1,5 +1,7 @@
 // PEDIATRÍA HPJRM v7.0 · configuración pública
-// Déjalo en null hasta crear el proyecto Supabase.
-// Después coloca SOLO la URL del proyecto y la ANON KEY pública.
-// Nunca coloques service_role aquí.
-window.HPJRM_SUPABASE = null;
+// Solo contiene datos diseñados por Supabase para uso en navegador.
+// Nunca coloques aquí una secret/service_role key.
+window.HPJRM_SUPABASE = {
+  url: "https://zcipuwlkpzoviiaskxam.supabase.co",
+  anonKey: "sb_publishable_wloyy0Amq8B075hqwq_-iA_dV_A_vx4xh"
+};
