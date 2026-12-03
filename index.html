@@ -223,6 +223,18 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
 .print-firma{margin-top:20px;display:flex;justify-content:space-around;gap:12px;font-size:8.5pt}
 .print-firma .f{text-align:center;flex:1}
 .print-firma .line{border-top:1px solid #333;margin-bottom:3px;padding-top:2px}
+
+/* ===== v7 MULTIUSUARIO ===== */
+.v7-hero{background:linear-gradient(135deg,#0b3d91,#082a66);color:#fff;border-radius:18px;padding:18px;margin-bottom:12px;box-shadow:0 10px 28px rgba(11,61,145,.22)}
+.v7-hero .eyebrow{font-size:.72em;letter-spacing:.08em;text-transform:uppercase;opacity:.75;font-weight:700}
+.v7-hero h2{font-size:1.35em;margin:4px 0 6px}.v7-hero p{margin:0;opacity:.88;font-size:.86em;line-height:1.45}
+.v7-live{display:flex;align-items:center;gap:7px;font-size:.76em;margin-top:12px}.v7-dot{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.16)}
+.v7-role{display:grid;grid-template-columns:1fr 1fr;gap:10px}.v7-role button{padding:14px;border:1.5px solid var(--border);border-radius:14px;background:var(--card);color:var(--txt);font-weight:700;cursor:pointer;text-align:left}.v7-role button.active{border-color:var(--azul);box-shadow:0 0 0 3px rgba(11,61,145,.1)}
+.v7-role small{display:block;font-weight:400;color:var(--txt2);margin-top:4px;line-height:1.35}
+.v7-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.v7-tile{border:1px solid var(--border);border-radius:14px;padding:12px;background:var(--card);cursor:pointer}.v7-tile .ico{font-size:24px}.v7-tile b{display:block;margin-top:5px}.v7-tile span{font-size:.76em;color:var(--txt2)}
+.v7-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.v7-kpi{padding:10px;border-radius:12px;background:var(--g100);text-align:center}.v7-kpi .n{font-size:1.3em;font-weight:800}.v7-kpi .l{font-size:.68em;color:var(--txt2)}
+.v7-bed{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);gap:8px}.v7-bed:last-child{border-bottom:0}.v7-bed .name{font-weight:700;font-size:.86em}.v7-bed .sub{font-size:.72em;color:var(--txt2)}
+@media(max-width:420px){.v7-role{grid-template-columns:1fr}.v7-kpis{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -546,10 +558,10 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
 <section class="view" id="view-info">
   <div class="card azul">
     <h3>ℹ️ Más información</h3>
-    <p><b>Hub HPJRM v6.2</b></p>
+    <p><b>PEDIATRÍA HPJRM v7.0</b></p>
     <p>Hub del Jefe de Servicio de Pediatría del Hospital Pediátrico Docente José Ramón Martínez Álvarez, Guanajay, Cuba.</p>
     <p>👶🏥 🇨🇺 · Guardianes de la salud de los niños artemiseños</p>
-    <p style="font-size:.85em;color:var(--txt2)">Aplicación 100% offline. Los datos se almacenan únicamente en su dispositivo.</p>
+    <p style="font-size:.85em;color:var(--txt2)">v7.0 en construcción: esta fase mantiene los datos locales mientras se prepara la conexión online multiusuario.</p>
     <p style="font-size:.85em;color:var(--txt2)">Licencia: CC BY-NC 4.0</p>
   </div>
 </section>
@@ -558,13 +570,70 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
   <div class="card verde">
     <h3>🔐 Ética y datos</h3>
     <ul style="font-size:.9em;line-height:1.5">
-      <li>La aplicación es <b>100% offline</b>. No envía datos a servidores externos.</li>
-      <li>Toda la información se almacena <b>localmente</b> (localStorage).</li>
+      <li>La versión estable actual funciona offline. La v7.0 incorpora una arquitectura preparada para sincronización online multiusuario.</li>
+      <li>Durante esta fase de construcción los datos de v7 se mantienen localmente hasta conectar el backend seguro.</li>
       <li>Las alertas automatizadas son <b>apoyo a la revisión profesional</b> y nunca sustituyen el juicio clínico.</li>
       <li>Emojis de equipos sin jerarquía (🔴🟡🔵🟣).</li>
       <li>Licencia: Creative Commons Atribución-NoComercial 4.0 (CC BY-NC 4.0).</li>
     </ul>
   </div>
+</section>
+
+<section class="view" id="view-v7">
+  <div class="v7-hero">
+    <div class="eyebrow">PEDIATRÍA HPJRM · v7.0</div>
+    <h2>Plataforma multiusuario del Servicio</h2>
+    <p>Una misma aplicación, diferentes funciones según el usuario. Esta primera capa prepara el Centro de Mando y la interfaz de la guardia.</p>
+    <div class="v7-live"><span class="v7-dot"></span><span>Arquitectura preparada para datos compartidos · backend online pendiente de conexión</span></div>
+  </div>
+
+  <div class="card">
+    <h3>👤 Vista de trabajo</h3>
+    <div class="v7-role">
+      <button id="v7RoleJefe" class="active" onclick="v7SetRole('jefe')">🎛️ Jefe de Servicio<small>Centro de mando, indicadores, alertas y administración.</small></button>
+      <button id="v7RoleGuardia" onclick="v7SetRole('guardia')">🩺 Guardia<small>Censo, camas, medicamentos, eventos y solicitud de apoyo.</small></button>
+    </div>
+  </div>
+
+  <div id="v7JefePanel">
+    <div class="card azul"><h3>🎛️ Centro de mando</h3><div class="v7-kpis" id="v7Kpis"></div></div>
+    <div class="card"><h3>🚨 Atención prioritaria</h3><div id="v7Alerts"></div></div>
+    <div class="card"><h3>⚡ Acciones rápidas</h3>
+      <div class="v7-grid">
+        <div class="v7-tile" onclick="navigateTo('censo')"><div class="ico">🛏️</div><b>Censo y camas</b><span>Estado del servicio</span></div>
+        <div class="v7-tile" onclick="navigateTo('medicamentos')"><div class="ico">💊</div><b>Medicamentos</b><span>Disponibilidad y alertas</span></div>
+        <div class="v7-tile" onclick="navigateTo('guardias')"><div class="ico">👥</div><b>Guardia actual</b><span>Equipo y contactos</span></div>
+        <div class="v7-tile" onclick="navigateTo('personal')"><div class="ico">🧑‍⚕️</div><b>Personal</b><span>Equipos y funciones</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="v7GuardiaPanel" style="display:none">
+    <div class="card cyan"><h3>🩺 Interfaz de guardia</h3><p style="font-size:.84em;color:var(--txt2)">Diseñada para resolver lo esencial en pocos toques.</p>
+      <div class="v7-grid">
+        <div class="v7-tile" onclick="navigateTo('guardia-app')"><div class="ico">🛏️</div><b>Registrar paciente</b><span>Ingreso y asignación de cama</span></div>
+        <div class="v7-tile" onclick="navigateTo('censo')"><div class="ico">🛏️</div><b>Ver camas</b><span>Disponibilidad por área</span></div>
+        <div class="v7-tile" onclick="navigateTo('medicamentos')"><div class="ico">💊</div><b>Medicamentos</b><span>Consultar disponibilidad</span></div>
+        <div class="v7-tile" onclick="v7Support()"><div class="ico">📢</div><b>Necesito apoyo</b><span>Avisar al jefe</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="view-guardia-app">
+  <div class="v7-hero"><div class="eyebrow">GUARDIA · REGISTRO ASISTENCIAL</div><h2>Nuevo paciente</h2><p>En la versión online este registro se sincronizará inmediatamente con el Centro de Mando.</p></div>
+  <div class="card">
+    <div class="field"><label>Identificador / HC</label><input id="g7_hc" placeholder="HC o identificador institucional"></div>
+    <div class="field"><label>Área</label><select id="g7_area" onchange="g7LoadBeds()"></select></div>
+    <div class="field"><label>Cama disponible</label><select id="g7_bed"></select></div>
+    <div class="grid2">
+      <div class="field"><label>Edad</label><input id="g7_age" placeholder="Ej. 2 años"></div>
+      <div class="field"><label>Diagnóstico principal</label><input id="g7_dx" placeholder="Diagnóstico"></div>
+    </div>
+    <div class="field"><label>Observación breve</label><textarea id="g7_note" placeholder="Solo información necesaria para la continuidad asistencial"></textarea></div>
+    <button class="btn verde block" onclick="g7SavePatient()">➕ Registrar ingreso</button>
+  </div>
+  <div class="card"><h3>📋 Últimos registros de esta sesión</h3><div id="g7_recent"></div></div>
 </section>
 
 <section class="view" id="view-censo">
@@ -619,6 +688,8 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
     <button class="dock-item" data-view="fugas" onclick="navigateTo('fugas')">
       <div class="ico">🚪</div><div class="lbl">Fugas</div><div class="tip">Fugas hospitalarias</div>
     </button>
+    <button class="dock-item" data-view="v7" onclick="navigateTo('v7')"><div class="ico">🚀</div><div class="lbl">v7</div><div class="tip">Centro de mando v7</div></button>
+    <button class="dock-item" data-view="guardia-app" onclick="navigateTo('guardia-app')"><div class="ico">🩺</div><div class="lbl">Guardia</div><div class="tip">Interfaz de guardia</div></button>
     <button class="dock-item" data-view="censo" onclick="navigateTo('censo')">
       <div class="ico">🛏️</div><div class="lbl">Censo</div><div class="tip">Censo y mapa de camas</div>
     </button>
@@ -633,7 +704,7 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
     <div class="modal-head">⋯ Más opciones <button class="x" onclick="cerrarModal('modalOtros')">✕</button></div>
     <div class="modal-body">
       <div class="quick-grid">
-        <div class="q-btn" onclick="irA('censo')"><div class="ico">🛏️</div><div class="t">Censo / camas</div></div>
+        <div class="q-btn" onclick="irA('v7')"><div class="ico">🚀</div><div class="t">PEDIATRÍA HPJRM v7</div></div><div class="q-btn" onclick="irA('guardia-app')"><div class="ico">🩺</div><div class="t">App de guardia</div></div><div class="q-btn" onclick="irA('censo')"><div class="ico">🛏️</div><div class="t">Censo / camas</div></div>
         <div class="q-btn" onclick="irA('guardias')"><div class="ico">🩺</div><div class="t">Guardias</div></div>
         <div class="q-btn" onclick="irA('morbilidad')"><div class="ico">📊</div><div class="t">Morbilidad</div></div>
         <div class="q-btn" onclick="irA('mortalidad')"><div class="ico">🕯️</div><div class="t">Mortalidad</div></div>
@@ -1024,6 +1095,8 @@ function navigateTo(v){
   if(v==='notas') renderNotas();
   if(v==='cronograma') renderCronograma();
   if(v==='censo') ceRender();
+  if(v==='v7') renderV7();
+  if(v==='guardia-app') renderGuardiaApp();
   if(v==='config') initConfig();
 }
 function irA(v){ cerrarModal('modalOtros'); navigateTo(v); }
@@ -3197,7 +3270,7 @@ function initApp(){
     }
   },20000);
   setTimeout(()=>{ if(!$('g_inicio').value){ const d=new Date(); $('g_inicio').value=d.toISOString().slice(0,10); const d2=new Date(); d2.setDate(d2.getDate()+6); $('g_fin').value=d2.toISOString().slice(0,10); } },100);
-  console.log('HPJRM v6.2 listo · 👶🏥 🇨🇺');
+  console.log('PEDIATRÍA HPJRM v7.0 · base multiusuario · 👶🏥 🇨🇺');
 }
 
 window.addEventListener('load', initApp);
@@ -3230,12 +3303,60 @@ Object.assign(window, {
   renderCronograma, guardarCronograma, editarCronograma, eliminarCronograma,
   initConfig, guardarConfig, setTema, setFs, setFont, exportarTodo, importarTodo, borrarTodo,
   abrirCompartir, compartirWa, compartirGmail,
+  renderV7, v7SetRole, v7Support, renderGuardiaApp, g7LoadBeds, g7SavePatient,
   $, esc, toast, fmtD, fmtDT, hoyISO, nowISO, uuid
 });
 
+/* ===== v7 MULTIUSUARIO FOUNDATION ===== */
+const V7_KEY='hpjrm_v7_local';
+let v7Data=JSON.parse(localStorage.getItem(V7_KEY)||'{}');
+v7Data.role=v7Data.role||'jefe'; v7Data.patients=v7Data.patients||[]; v7Data.support=v7Data.support||[];
+function v7SetRole(role){
+  v7Data.role=role; localStorage.setItem(V7_KEY,JSON.stringify(v7Data));
+  const j=$('v7RoleJefe'),g=$('v7RoleGuardia'),jp=$('v7JefePanel'),gp=$('v7GuardiaPanel');
+  if(j)j.classList.toggle('active',role==='jefe'); if(g)g.classList.toggle('active',role==='guardia');
+  if(jp)jp.style.display=role==='jefe'?'block':'none'; if(gp)gp.style.display=role==='guardia'?'block':'none';
+}
+function v7SetStats(){
+  const c=typeof ceCounts==='function'?ceCounts():{free:0,occupied:0,closed:0};
+  const idx=(c.occupied/94*100)||0;
+  const k=$('v7Kpis'); if(k)k.innerHTML=[[c.free,'Disponibles'],[c.occupied,'Ocupadas'],[idx.toFixed(1)+'%','Índice']].map(x=>'<div class="v7-kpi"><div class="n">'+x[0]+'</div><div class="l">'+x[1]+'</div></div>').join('');
+  const a=$('v7Alerts'); if(a)a.innerHTML=idx>=90?'<div class="alert rojo"><strong>⚠️ Ocupación crítica</strong>Revisar capacidad y distribución.</div>':idx>=80?'<div class="alert amarillo"><strong>🟡 Ocupación elevada</strong>Mantener vigilancia por área.</div>':'<div class="alert verde"><strong>🟢 Sin alerta global</strong>Continuar seguimiento.</div>';
+}
+function renderV7(){v7SetRole(v7Data.role||'jefe'); setTimeout(v7SetStats,0);}
+function v7Support(){
+  v7Data.support.push({id:Date.now(),at:new Date().toISOString(),status:'pending'});
+  localStorage.setItem(V7_KEY,JSON.stringify(v7Data));
+  toast('📢 Solicitud de apoyo registrada','warn');
+}
+function renderGuardiaApp(){
+  const s=$('g7_area'); if(!s)return;
+  s.innerHTML=CE_AREAS.map((a,i)=>'<option value="'+i+'">'+a.n.replace(/^[^ ]+ /,'')+'</option>').join('');
+  g7LoadBeds(); g7RenderRecent();
+}
+function g7LoadBeds(){
+  const s=$('g7_area'),b=$('g7_bed'); if(!s||!b)return;
+  const area=CE_AREAS[+s.value]||CE_AREAS[0];
+  b.innerHTML=area.b.map(x=>{const st=ceStatus(x[0]); return '<option value="'+x[0]+'" '+(st!=='free'?'disabled':'')+'>'+x[1]+' · '+({free:'Disponible',occupied:'Ocupada',closed:'No disponible',reserved:'Reservada',isolation:'Aislamiento'}[st])+'</option>';}).join('');
+}
+function g7SavePatient(){
+  const hc=$('g7_hc').value.trim(),bed=$('g7_bed').value;
+  if(!hc||!bed){toast('Complete HC y cama','err');return;}
+  const p={id:uuid(),hc,area:$('g7_area').value,bed,age:$('g7_age').value.trim(),dx:$('g7_dx').value.trim(),note:$('g7_note').value.trim(),at:nowISO(),sync:'pending'};
+  v7Data.patients.unshift(p); v7Data.patients=v7Data.patients.slice(0,100);
+  ceData.beds[bed]='occupied'; localStorage.setItem(CE_KEY,JSON.stringify(ceData)); localStorage.setItem(V7_KEY,JSON.stringify(v7Data));
+  $('g7_hc').value=''; $('g7_age').value=''; $('g7_dx').value=''; $('g7_note').value='';
+  g7LoadBeds(); g7RenderRecent(); toast('Ingreso registrado · pendiente de sincronización','ok');
+}
+function g7RenderRecent(){
+  const o=$('g7_recent'); if(!o)return;
+  o.innerHTML=v7Data.patients.slice(0,8).map(p=>'<div class="v7-bed"><div><div class="name">HC '+esc(p.hc)+' · '+esc(p.dx||'Sin diagnóstico')+'</div><div class="sub">'+esc(p.age||'Edad no registrada')+' · '+esc(p.at)+'</div></div><span class="pill">⏳ Pendiente</span></div>').join('')||'<div class="alert">Aún no hay registros.</div>';
+}
+window.addEventListener('online',()=>toast('🌐 Conexión recuperada · listo para sincronizar','ok'));
+/* ===== FIN v7 MULTIUSUARIO FOUNDATION ===== */
+
 /* ===== CENSO / MAPA HPJRM ===== */
 const CE_KEY='hpjrm_censo_v2';
-const CE_PHYS=108;
 const CE_AREAS=[
  {n:'🚨 Urgencia / Emergencia',b:[['E1','Emergencia 1'],['E2','Emergencia 2']]},
  {n:'🟦 Miscelánea · 51 espacios',b:[
