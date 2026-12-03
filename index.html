@@ -3846,7 +3846,8 @@ async function v7ProcessAlertTransitions(){
    const prev=state[a.area_id]?.level||'normal';
    if(prev===a.level)continue;
    const msg='PEDIATRÍA HPJRM · '+a.name+' · '+a.label+' ('+a.pct+'% de ocupación).';
-   await sb.from('alert_events').insert({area_id:a.area_id,level:a.level,message:msg,sent_at:new Date().toISOString()});
+   const ins=await sb.from('alert_events').insert({area_id:a.area_id,level:a.level,message:msg,sent_at:new Date().toISOString()}).select('id').single();
+   if(!ins.error&&ins.data?.id&&sb.functions?.invoke){ sb.functions.invoke('dispatch-alert',{body:{event_id:ins.data.id}}).catch(()=>{}); }
    state[a.area_id]={level:a.level,pct:a.pct,at:now};
  }
  Object.keys(state).forEach(id=>{if(!areas.some(a=>a.area_id===id))state[id]={level:'normal',pct:0,at:now};});
