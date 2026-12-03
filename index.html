@@ -586,7 +586,10 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
 <section class="view" id="view-v7">
   <div class="v7-hero">
     <div class="eyebrow">PEDIATRÍA HPJRM · v7.0</div><div id="v7AuthStatus" style="margin-top:10px"></div>
-<div id="v7CommandPanel" class="card" style="margin-top:12px">
+<div id="v7AuthPanel" class="card" style="margin-top:12px">
+<div class="section-title">🔐 Acceso seguro · PEDIATRÍA HPJRM</div>
+<div id="v7AuthBox"></div>
+</div><div id="v7CommandPanel" class="card" style="margin-top:12px">
 <div class="section-title">🎛️ Centro de Mando · HPJRM</div>
 <div id="v7CommandBody" class="muted">Cargando indicadores...</div>
 <div style="display:flex;gap:6px;margin-top:10px"><button class="btn sm ghost" onclick="v7RenderCommandCenter()">↻ Actualizar indicadores</button></div>
@@ -3466,7 +3469,7 @@ function ceChart(){let h=ceData.history.slice(-10);document.getElementById('ce_c
     const {data}=await sb.auth.getSession();
     window.HPJRM_REMOTE.user=data&&data.session?data.session.user:null;
     await loadProfile(window.HPJRM_REMOTE.user);
-    if(typeof hpjrmRenderAuth==='function')hpjrmRenderAuth();
+    if(typeof hpjrmRenderAuth==='function')hpjrmRenderAuth();hpjrmRenderAuthBox();
     if(typeof v7RenderPatientFlow==='function')v7RenderPatientFlow();
     if(typeof v7RenderOps==='function')v7RenderOps();
     if(typeof v7RenderCommandCenter==='function'){v7RenderCommandCenter();v7SubscribeCommandRealtime();}
@@ -3682,6 +3685,35 @@ function v7RenderCommandCenter(){
  box.innerHTML='<div class="grid2"><div class="kpi"><b>🛏️ Ocupación</b><strong>'+occ+'/'+op+'</strong><small>Índice '+idx+'%</small></div><div class="kpi"><b>🚨 Alertas</b><strong>'+alerts+'</strong><small>Eventos + apoyos prioritarios</small></div><div class="kpi"><b>📢 Apoyos</b><strong>'+SU.length+'</strong><small>Pendientes</small></div><div class="kpi"><b>💊 Medicamentos</b><strong>'+ME.filter(x=>!x.available).length+'</strong><small>No disponibles</small></div></div>'+
  '<div style="margin-top:10px"><b>Actividad reciente</b><br>'+EV.slice(0,5).map(x=>'• 🚨 '+esc(x.title)+' <small>'+esc(x.priority)+'</small>').join('<br>')+
  (SU.length?'<br>'+SU.slice(0,3).map(x=>'• 📢 '+esc(x.message)).join('<br>'):'')+'</div>';
+}
+
+
+/* ===== v7 AUTH UI ===== */
+function hpjrmAuthMessage(msg,type){
+ const el=$('v7AuthMessage');if(!el)return;
+ el.textContent=msg||'';el.className=type==='err'?'auth-msg err':'auth-msg';
+}
+function hpjrmRenderAuthBox(){
+ const host=$('v7AuthBox');if(!host)return;
+ const u=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user;
+ if(u){host.innerHTML='<div class="auth-user"><b>Sesión activa</b><span>'+esc(u.email||'Usuario')+'</span><button class="btn sm ghost" onclick="hpjrmLogout()">Cerrar sesión</button></div>';return}
+ host.innerHTML='<div class="auth-form"><input id="v7AuthEmail" type="email" placeholder="Correo institucional" autocomplete="username"><input id="v7AuthPass" type="password" placeholder="Contraseña" autocomplete="current-password"><button class="btn cyan" onclick="hpjrmLoginForm()">🔐 Entrar</button><div id="v7AuthMessage" class="auth-msg"></div></div>';
+}
+async function hpjrmLoginForm(){
+ const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client;
+ if(!sb){hpjrmAuthMessage('Backend no configurado todavía.','err');return}
+ const email=($('v7AuthEmail')||{}).value?.trim(), password=($('v7AuthPass')||{}).value;
+ if(!email||!password){hpjrmAuthMessage('Completa correo y contraseña.','err');return}
+ const {data,error}=await sb.auth.signInWithPassword({email,password});
+ if(error){hpjrmAuthMessage('No se pudo iniciar sesión. Revisa las credenciales.','err');return}
+ window.HPJRM_REMOTE.user=data.user;
+ if(typeof hpjrmRenderAuth==='function')await hpjrmRenderAuth();
+ hpjrmRenderAuthBox();hpjrmSubscribeRealtime&&hpjrmSubscribeRealtime();v7RenderCommandCenter&&v7RenderCommandCenter();
+}
+async function hpjrmLogout(){
+ const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client;if(sb)await sb.auth.signOut();
+ if(window.HPJRM_REMOTE)window.HPJRM_REMOTE.user=null;
+ hpjrmRenderAuthBox();hpjrmRenderAuth&&hpjrmRenderAuth();
 }
 
 /* ===== FIN v7 BACKEND RUNTIME ===== */
