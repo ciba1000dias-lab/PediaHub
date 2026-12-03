@@ -619,6 +619,9 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
     <button class="dock-item" data-view="fugas" onclick="navigateTo('fugas')">
       <div class="ico">🚪</div><div class="lbl">Fugas</div><div class="tip">Fugas hospitalarias</div>
     </button>
+    <button class="dock-item" data-view="censo" onclick="navigateTo('censo')">
+      <div class="ico">🛏️</div><div class="lbl">Censo</div><div class="tip">Censo y mapa de camas</div>
+    </button>
     <button class="dock-item" onclick="abrirOtros()">
       <div class="ico">⋯</div><div class="lbl">Otros</div><div class="tip">Más opciones</div>
     </button>
@@ -630,6 +633,7 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
     <div class="modal-head">⋯ Más opciones <button class="x" onclick="cerrarModal('modalOtros')">✕</button></div>
     <div class="modal-body">
       <div class="quick-grid">
+        <div class="q-btn" onclick="irA('censo')"><div class="ico">🛏️</div><div class="t">Censo / camas</div></div>
         <div class="q-btn" onclick="irA('guardias')"><div class="ico">🩺</div><div class="t">Guardias</div></div>
         <div class="q-btn" onclick="irA('morbilidad')"><div class="ico">📊</div><div class="t">Morbilidad</div></div>
         <div class="q-btn" onclick="irA('mortalidad')"><div class="ico">🕯️</div><div class="t">Mortalidad</div></div>
