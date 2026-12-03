@@ -586,6 +586,10 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
 <section class="view" id="view-v7">
   <div class="v7-hero">
     <div class="eyebrow">PEDIATRÍA HPJRM · v7.0</div><div id="v7AuthStatus" style="margin-top:10px"></div>
+<div id="v7FlowPanel" class="card" style="margin-top:12px">
+  <div class="section-title">🛏️ Flujo de pacientes</div>
+  <div id="v7FlowBody" class="muted">Inicia sesión para consultar ingresos activos.</div>
+</div>
 
     <h2>Plataforma multiusuario del Servicio</h2>
     <p>Una misma aplicación, diferentes funciones según el usuario. Esta primera capa prepara el Centro de Mando y la interfaz de la guardia.</p>
@@ -3452,13 +3456,14 @@ function ceChart(){let h=ceData.history.slice(-10);document.getElementById('ce_c
     window.HPJRM_REMOTE.user=data&&data.session?data.session.user:null;
     await loadProfile(window.HPJRM_REMOTE.user);
     if(typeof hpjrmRenderAuth==='function')hpjrmRenderAuth();
+    if(typeof v7RenderPatientFlow==='function')v7RenderPatientFlow();
     if(window.HPJRM_REMOTE.user) await hpjrmSyncBeds();
   }
   async function signIn(email,password){
     const {data,error}=await sb.auth.signInWithPassword({email,password});
     if(error)throw error; window.HPJRM_REMOTE.user=data.user; await loadProfile(data.user); await hpjrmSyncBeds(); hpjrmRenderAuth(); return data.user;
   }
-  async function signOut(){await sb.auth.signOut();window.HPJRM_REMOTE.user=null;window.HPJRM_REMOTE.profile=null;hpjrmRenderAuth();}
+  async function signOut(){await sb.auth.signOut();window.HPJRM_REMOTE.user=null;window.HPJRM_REMOTE.profile=null;hpjrmRenderAuth();v7RenderPatientFlow();}
   async function hpjrmSyncBeds(){
     if(!window.HPJRM_REMOTE.user)return;
     const {data,error}=await sb.from('beds').select('id,code,label,status,area_id').eq('active',true);
@@ -3497,6 +3502,24 @@ function ceChart(){let h=ceData.history.slice(-10);document.getElementById('ce_c
   sb.channel('hpjrm-live').on('postgres_changes',{event:'*',schema:'public',table:'beds'},()=>hpjrmSyncBeds()).on('postgres_changes',{event:'*',schema:'public',table:'support_requests'},()=>{if(typeof v7SetStats==='function')v7SetStats();}).subscribe();
   window.addEventListener('load',refreshSession);
 })();
+async function v7RenderPatientFlow(){
+  const box=$('v7FlowBody'); if(!box)return;
+  if(!window.HPJRM_REMOTE||!window.HPJRM_REMOTE.user){box.innerHTML='🔐 Requiere sesión.';return;}
+  const rows=await hpjrmRemoteEncounters();
+  if(!rows.length){box.innerHTML='<div class="muted">No hay ingresos activos sincronizados.</div>';return;}
+  box.innerHTML=rows.map(e=>{
+    const p=e.patients||{},b=e.beds||{};
+    return '<div class="v7-row" style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)">'+
+      '<div><b>'+esc(p.hc||'HC')+'</b> · '+esc(b.code||'')+'<br><small>'+esc(p.diagnosis||'Sin diagnóstico registrado')+'</small></div>'+
+      '<div style="display:flex;gap:5px"><button class="btn sm ghost" onclick="v7Discharge(\''+e.id+'\')">Egreso</button></div></div>';
+  }).join('');
+}
+async function v7Discharge(id){
+  if(!confirm('¿Registrar egreso de este paciente?'))return;
+  try{await window.HPJRM_PATIENT_FLOW.discharge(id);await v7RenderPatientFlow();if(window.HPJRM_REMOTE.syncBeds)await window.HPJRM_REMOTE.syncBeds();toast('Egreso sincronizado','ok');}
+  catch(e){toast('No se pudo registrar el egreso: '+(e.message||'error'),'err');}
+}
+
 function hpjrmRenderAuth(){
   const box=$('v7AuthStatus'); if(!box)return;
   if(!window.HPJRM_REMOTE.enabled){box.innerHTML='<span class="pill amarillo">☁️ Backend pendiente de configurar</span>';return;}
