@@ -220,3 +220,31 @@ $$;
 drop trigger if exists medications_audit_change on public.medications;
 create trigger medications_audit_change after update on public.medications
 for each row execute procedure public.audit_medication_change();
+
+
+-- Actualización de perfiles: cada usuario solo puede modificar su propio
+-- nombre/datos básicos; cambio de rol reservado a jefe/admin.
+drop policy if exists profiles_update_self on public.profiles;
+create policy profiles_update_self on public.profiles for update to authenticated
+  using (id=auth.uid())
+  with check (id=auth.uid());
+
+-- El rol no puede ser alterado por un usuario sobre sí mismo.
+create or replace function public.prevent_role_escalation()
+returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  if new.role is distinct from old.role and public.my_role() not in ('jefe','admin') then
+    raise exception 'role_change_forbidden';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists profiles_role_guard on public.profiles;
+create trigger profiles_role_guard before update on public.profiles
+for each row execute procedure public.prevent_role_escalation();
+
+-- El jefe/admin puede modificar roles; la guardia no.
+drop policy if exists profiles_update_admin on public.profiles;
+create policy profiles_update_admin on public.profiles for update to authenticated
+  using (public.my_role() in ('jefe','admin'))
+  with check (public.my_role() in ('jefe','admin'));
