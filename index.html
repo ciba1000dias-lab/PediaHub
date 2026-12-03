@@ -3532,7 +3532,7 @@ function ceChart(){let h=ceData.history.slice(-10);document.getElementById('ce_c
   sb.channel('hpjrm-live').on('postgres_changes',{event:'*',schema:'public',table:'beds'},()=>hpjrmSyncBeds()).on('postgres_changes',{event:'*',schema:'public',table:'support_requests'},()=>{if(typeof v7SetStats==='function')v7SetStats();}).subscribe();
   window.addEventListener('load',refreshSession);
 })();
-async async function v7RenderOps(){
+async function v7RenderOps(){
  const box=$('v7OpsBody');if(!box)return;
  if(!window.HPJRM_REMOTE||!window.HPJRM_REMOTE.user){box.innerHTML='🔐 Requiere sesión.';return;}
  const d=await hpjrmRemoteData();
@@ -3545,7 +3545,7 @@ async async function v7RenderOps(){
 async function v7NewSupport(){const m=prompt('¿Qué apoyo necesita la guardia?');if(!m)return;try{if(navigator.onLine&&window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user)await hpjrmCreateSupport(m,'high');else HPJRM_OUTBOX.add({type:'support',message:m,priority:'high'});toast(navigator.onLine?'Solicitud enviada al Centro de Mando':'Guardada; se enviará al recuperar conexión','ok');v7RenderOps();}catch(e){HPJRM_OUTBOX.add({type:'support',message:m,priority:'high'});toast('Guardada para sincronización','ok')}}
 async function v7NewEvent(){const t=prompt('Título del evento');if(!t)return;const d=prompt('Descripción breve')||'';try{if(navigator.onLine&&window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user)await hpjrmCreateEvent(t,d,'normal','guardia');else HPJRM_OUTBOX.add({type:'event',title:t,description:d,priority:'normal',eventType:'guardia'});toast(navigator.onLine?'Evento registrado':'Guardado; se enviará al recuperar conexión','ok');v7RenderOps();}catch(e){HPJRM_OUTBOX.add({type:'event',title:t,description:d,priority:'normal',eventType:'guardia'});toast('Guardado para sincronización','ok')}}
 
-function v7RenderPatientFlow(){
+async function v7RenderPatientFlow(){
   const box=$('v7FlowBody'); if(!box)return;
   if(!window.HPJRM_REMOTE||!window.HPJRM_REMOTE.user){box.innerHTML='🔐 Requiere sesión.';return;}
   const rows=await hpjrmRemoteEncounters();
@@ -3557,7 +3557,7 @@ function v7RenderPatientFlow(){
       '<span>👤 '+esc(p.age_text||'Edad no registrada')+' · 🩺 '+esc(p.diagnosis||'Diagnóstico pendiente')+'</span>'+
       (p.note?'<br><small>📌 '+esc(p.note)+'</small>':'')+
       '</div>'+
-      '<div style="display:flex;gap:5px;flex-shrink:0"><button class="btn sm ghost" onclick="v7Discharge(\\''+e.id+'\\')">Egreso</button></div></div>';
+      '<div style="display:flex;gap:5px;flex-shrink:0"><button class="btn sm ghost" onclick="v7Discharge(&quot;'+e.id+'&quot;)">Egreso</button></div></div>';
   }).join('');
 }
 async function v7Discharge(id){
@@ -3684,7 +3684,7 @@ async function v7SubscribeCommandRealtime(){
  .subscribe();
 }
 
-function v7RenderCommandCenter(){
+async function v7RenderCommandCenter(){
  const box=$('v7CommandBody'); if(!box)return;
  const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client;
  if(!sb||!(window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user)){box.innerHTML='<div class="muted">🔐 Inicia sesión para datos en tiempo real.</div>';return;}
@@ -3766,7 +3766,7 @@ async function v7CensusForecast(occupied,operational,admissions,discharges){
  return {projected,projectedPct:operational?Math.round(projected/operational*100):0,net};
 }
 
-function v7RenderCensusIntelligence(){
+async function v7RenderCensusIntelligence(){
  const box=$('v7CensusBody');if(!box)return;
  const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client,u=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user;
  if(!sb||!u){box.innerHTML='<div class="muted">🔐 Inicia sesión para ver el censo inteligente.</div>';return;}
@@ -3800,7 +3800,7 @@ async function v7RenderAlertDestinations(){
  if(!window.HPJRM_REMOTE?.user){box.innerHTML='<div class="muted">🔐 Inicia sesión.</div>';return}
  if(!hpjrmCan('admin')){box.innerHTML='<div class="muted">Solo el jefe puede configurar destinatarios.</div>';return}
  const rows=await v7LoadAlertDestinations();
- box.innerHTML=(rows.length?rows.map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>'+esc(x.channel==='email'?'✉️':'🟢')+'</b> '+esc(x.destination)+'<small> · '+esc(x.label||'')+' · '+esc((x.levels||[]).join(', '))+'</small></span><button class="btn sm ghost" onclick="v7DeleteAlertDestination(\\''+x.id+'\\').then(v7RenderAlertDestinations)">Eliminar</button></div>').join(''):'<div class="muted">No hay destinatarios configurados.</div>')+
+ box.innerHTML=(rows.length?rows.map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>'+esc(x.channel==='email'?'✉️':'🟢')+'</b> '+esc(x.destination)+'<small> · '+esc(x.label||'')+' · '+esc((x.levels||[]).join(', '))+'</small></span><button class="btn sm ghost" onclick="v7DeleteAlertDestination(&quot;'+x.id+'&quot;).then(v7RenderAlertDestinations)">Eliminar</button></div>').join(''):'<div class="muted">No hay destinatarios configurados.</div>')+
  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px"><select id="v7AlertChannel"><option value="email">✉️ Email</option><option value="whatsapp">🟢 WhatsApp</option></select><input id="v7AlertDest" placeholder="correo o número WhatsApp"></div>'+
  '<input id="v7AlertLabel" placeholder="Nombre / descripción (opcional)" style="margin-top:6px;width:100%"><div style="margin-top:6px"><button class="btn sm cyan" onclick="v7SaveAlertDestination()">＋ Añadir destinatario</button></div>'+
  '<small class="muted">Las alertas automáticas se preparan para vías de colapso, colapso y crisis.</small>';
