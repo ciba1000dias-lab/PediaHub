@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#0b3d91"><title>HPJRM · Censo y Mapa de Camas</title>
+<style>
+:root{--b:#0b3d91;--bo:#082a66;--g:#1f8a4c;--r:#c8102e;--y:#f59e0b;--p:#7c3aed;--c:#0891b2;--bg:#f5f7fa;--card:#fff;--tx:#111827;--mut:#667085;--bd:#dfe4ec;--sh:0 3px 14px rgba(15,23,42,.09)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:35px}.head{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--b),var(--bo));color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 3px 12px #0003}.head .logo{font-size:25px}.head b{font-size:16px}.head small{display:block;opacity:.82;margin-top:2px}.wrap{max-width:980px;margin:auto;padding:12px}.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--sh);border-top:4px solid var(--b)}.card.g{border-top-color:var(--g)}.card.y{border-top-color:var(--y)}.card.p{border-top-color:var(--p)}.card.c{border-top-color:var(--c)}h2,h3{margin:0 0 8px}.mut{color:var(--mut);font-size:.82em}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px}.stat{padding:11px;border:1px solid var(--bd);border-radius:12px;text-align:center;background:linear-gradient(135deg,#fff,#f7f9fc)}.stat .n{font-size:1.7em;font-weight:800;color:var(--b)}.stat .l{font-size:.72em;color:var(--mut);text-transform:uppercase}.row{display:flex;gap:8px;flex-wrap:wrap}.field{flex:1;min-width:130px}.field label{display:block;font-size:.76em;font-weight:700;color:var(--mut);margin-bottom:4px}.field input,.field select{width:100%;padding:9px;border:1px solid var(--bd);border-radius:9px;background:#fff}.btn{border:0;border-radius:9px;padding:9px 13px;background:var(--b);color:#fff;font-weight:700;cursor:pointer}.btn.g{background:var(--g)}.btn.y{background:var(--y)}.btn.gray{background:#667085}.btn.r{background:var(--r)}.legend{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.tag{padding:5px 9px;border-radius:20px;font-size:.74em;font-weight:700}.free{background:#dcfce7;color:#166534}.occ{background:#fee2e2;color:#991b1b}.clo{background:#e5e7eb;color:#4b5563}.res{background:#fef3c7;color:#92400e}.iso{background:#ede9fe;color:#5b21b6}.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px}.bed{min-height:62px;border:2px solid var(--bd);border-radius:11px;padding:7px;background:#fff;cursor:pointer;text-align:left;position:relative}.bed b{font-size:.86em}.bed small{display:block;color:var(--mut);font-size:.68em;margin-top:3px}.bed.free{border-color:#86efac;background:#f0fdf4}.bed.occ{border-color:#fca5a5;background:#fef2f2}.bed.clo{border-color:#cbd5e1;background:#f1f5f9}.bed.res{border-color:#fcd34d;background:#fffbeb}.bed.iso{border-color:#c4b5fd;background:#f5f3ff}.area{margin-top:12px}.area h4{display:flex;justify-content:space-between;gap:8px;margin:0 0 7px;padding:8px 10px;background:#f1f5f9;border-radius:9px}.progress{height:9px;background:#e5e7eb;border-radius:20px;overflow:hidden;margin:8px 0}.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--g),var(--y),var(--r));width:0}.alert{padding:10px 12px;border-left:4px solid var(--y);background:#fffbeb;border-radius:9px;margin-top:8px;font-size:.86em}.alert.r{border-left-color:var(--r);background:#fff1f2}.alert.g{border-left-color:var(--g);background:#f0fdf4}.history{max-height:230px;overflow:auto}.hist{padding:7px 0;border-bottom:1px solid var(--bd);font-size:.8em}@media(max-width:420px){.map{grid-template-columns:repeat(4,1fr)}.bed{min-height:58px;padding:5px}}
+</style>
+</head>
+<body>
+<header class="head"><div class="logo">🛏️</div><div><b>HPJRM · Censo y Mapa de Camas</b><small>Centro de mando · Servicio de Pediatría</small></div></header>
+<main class="wrap">
+<section class="card">
+<h2>📊 Censo diario</h2><div class="mut">Los datos se guardan localmente en este dispositivo. El mapa no sustituye el registro manual del servicio.</div>
+<div class="row" style="margin-top:10px"><div class="field"><label>Fecha</label><input id="fecha" type="date" onchange="render()"></div><div class="field"><label>Ingresos</label><input id="ing" type="number" min="0" value="0" onchange="render()"></div><div class="field"><label>Egresos</label><input id="egr" type="number" min="0" value="0" onchange="render()"></div><div class="field"><label>Traslados</label><input id="tra" type="number" min="0" value="0" onchange="render()"></div></div>
+<div class="grid" style="margin-top:10px" id="stats"></div><div id="alerts"></div>
+<div style="margin-top:10px"><button class="btn g" onclick="saveCenso()">💾 Guardar censo del día</button> <button class="btn gray" onclick="resetDay()">↺ Limpiar movimientos</button></div>
+</section>
+<section class="card c"><h3>🧭 Estado del servicio</h3><div class="legend"><span class="tag free">🟢 Disponible</span><span class="tag occ">🔴 Ocupada</span><span class="tag clo">⚫ No disponible</span><span class="tag res">🟡 Reservada</span><span class="tag iso">🟣 Aislamiento/semi</span></div><div id="map"></div></section>
+<section class="card y"><h3>📈 Evolución del índice ocupacional</h3><div id="chart"></div><div class="mut">Índice ocupacional = camas ocupadas ÷ camas operacionales × 100. Las camas no disponibles no entran en el denominador.</div></section>
+<section class="card"><h3>📋 Registro reciente</h3><div class="history" id="history"></div></section>
+</main>
+<script>
+const KEY="hpjrm_censo_v1";
+const PHYS=108, OPS=94, UNAV=14;
+const areas=[
+ {name:"🚨 Urgencia / Emergencia",beds:[{id:"E1",name:"Emergencia 1",kind:"bed"},{id:"E2",name:"Emergencia 2",kind:"bed"}]},
+ {name:"🟦 Miscelánea",beds:[]},
+ {name:"🟩 Respiratorio 1",beds:[]},
+ {name:"🟪 Respiratorio 2",beds:[]},
+ {name:"⚙️ Otras áreas",beds:[]}
+];
+for(let i=1;i<=5;i++)areas[1].beds.push({id:"M"+i,name:"Cama "+i,closed:true});
+for(let i=6;i<=41;i++)areas[1].beds.push({id:"M"+i,name:(i>=18&&i<=23?"Cuna ":"Cama ")+i});
+for(let i=42;i<=51;i++)areas[1].beds.push({id:"M"+i,name:"Cuna EDA "+i});
+for(let i=1;i<=8;i++)areas[2].beds.push({id:"R1-"+i,name:(i<=2?"Cuna ":"Cama ")+i,closed:i===1?false:false});
+for(let i=9;i<=14;i++)areas[2].beds.push({id:"R1-"+i,name:"Cuna "+i});
+for(let i=15;i<=26;i++)areas[2].beds.push({id:"R1-"+i,name:"Cama "+i});
+areas[2].beds.push({id:"R1-27",name:"Cama 27 · corredor"});
+[[28,29,37,38],[30,31,35,36],[33,34],[39,40,48,49],[41,42,46,47],[44,45]].forEach((room,ri)=>room.forEach(n=>areas[3].beds.push({id:"R2-"+n,name:(n===31||n===39?"Cuna ":"Cama ")+n,room:ri+1})));
+const extra=108-(areas[0].beds.length+areas[1].beds.length+areas[2].beds.length+areas[3].beds.length);
+for(let i=1;i<=extra;i++)areas[4].beds.push({id:"O-"+i,name:"Espacio "+i});
+let data=JSON.parse(localStorage.getItem(KEY)||"{}");data.beds=data.beds||{};
+function today(){return new Date().toISOString().slice(0,10)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+function allBeds(){return areas.flatMap(a=>a.beds)}
+function status(b){return data.beds[b.id]|| (b.closed?"closed":"free")}
+function counts(){let a=allBeds(),c={free:0,occupied:0,closed:0,reserved:0,isolation:0};a.forEach(b=>{let s=status(b);if(s==="occupied")c.occupied++;else if(s==="closed")c.closed++;else if(s==="reserved")c.reserved++;else if(s==="isolation")c.isolation++;else c.free++});return c}
+function render(){
+ let f=document.getElementById("fecha");if(!f.value)f.value=today();
+ let c=counts(), operational=Math.max(0,OPS-c.closed), occ=c.occupied, idx=operational?(occ/operational*100):0;
+ document.getElementById("stats").innerHTML=[
+ ["108","Espacios físicos"],[String(operational),"Operacionales"],[String(c.closed+UNAV),"No disponibles*"],[String(occ),"Ocupadas"],[String(c.free),"Disponibles"],[idx.toFixed(1)+"%","Índice ocupacional"]
+ ].map(x=>'<div class="stat"><div class="n">'+x[0]+'</div><div class="l">'+x[1]+'</div></div>').join("");
+ let bal=(parseInt(document.getElementById("ing").value||0)-parseInt(document.getElementById("egr").value||0));
+ document.getElementById("alerts").innerHTML=idx>=90?'<div class="alert r"><b>⚠️ Alta ocupación.</b> El índice supera 90%. Valore capacidad de respuesta y proyección por área.</div>':idx>=80?'<div class="alert"><b>🟡 Vigilancia.</b> Ocupación elevada. Mantenga seguimiento.</div>':'<div class="alert g"><b>🟢 Sin alerta global.</b> Ocupación dentro de rango operativo de referencia.</div>';
+ renderMap();renderChart();renderHistory();
+}
+function renderMap(){
+ document.getElementById("map").innerHTML=areas.map(a=>{
+ let n=a.beds.length,oc=a.beds.filter(b=>status(b)==="occupied").length,cl=a.beds.filter(b=>status(b)==="closed").length;
+ return '<div class="area"><h4><span>'+esc(a.name)+'</span><span class="mut">'+oc+' ocupadas · '+cl+' no disponibles · '+n+' espacios</span></h4><div class="map">'+a.beds.map(b=>{
+ let s=status(b),cls=s==="free"?"free":s==="occupied"?"occ":s==="closed"?"clo":s==="reserved"?"res":"iso",ico={free:"🟢",occupied:"🔴",closed:"⚫",reserved:"🟡",isolation:"🟣"}[s];
+ return '<button class="bed '+cls+'" onclick="cycle(\''+b.id+'\')" title="Tocar para cambiar estado"><b>'+ico+' '+esc(b.name)+'</b><small>'+({free:"Disponible",occupied:"Ocupada",closed:"No disponible",reserved:"Reservada",isolation:"Aislamiento/semi"}[s])+'</small></button>'
+ }).join("")+'</div></div>'
+ }).join("");
+}
+function cycle(id){let order=["free","occupied","reserved","isolation","closed"],s=data.beds[id]||"free";data.beds[id]=order[(order.indexOf(s)+1)%order.length];localStorage.setItem(KEY,JSON.stringify(data));render()}
+function saveCenso(){
+ let f=document.getElementById("fecha").value,c=counts(),ing=+document.getElementById("ing").value||0,egr=+document.getElementById("egr").value||0,tra=+document.getElementById("tra").value||0;
+ data.history=data.history||[];data.history=data.history.filter(x=>x.fecha!==f);data.history.push({fecha:f,occupied:c.occupied,operational:OPS-c.closed,ing,egr,tra,idx:((c.occupied/Math.max(1,OPS-c.closed))*100).toFixed(1)});data.history.sort((a,b)=>a.fecha.localeCompare(b.fecha));localStorage.setItem(KEY,JSON.stringify(data));render();alert("Censo guardado: "+f)}
+function resetDay(){document.getElementById("ing").value=0;document.getElementById("egr").value=0;document.getElementById("tra").value=0;render()}
+function renderChart(){let h=(data.history||[]).slice(-10),mx=100;document.getElementById("chart").innerHTML=h.length?h.map(x=>'<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:72px;font-size:.72em">'+esc(x.fecha)+'</span><div style="flex:1;height:14px;background:#e8ecf2;border-radius:10px;overflow:hidden"><i style="display:block;height:100%;width:'+Math.min(mx,+x.idx)+'%;background:linear-gradient(90deg,#1f8a4c,#f59e0b,#c8102e)"></i></div><b style="width:48px;text-align:right">'+esc(x.idx)+'%</b></div>').join(""):'<div class="mut">Aún no hay censos guardados.</div>'}
+function renderHistory(){let h=[...(data.history||[])].reverse();document.getElementById("history").innerHTML=h.length?h.slice(0,12).map(x=>'<div class="hist"><b>'+esc(x.fecha)+'</b> · '+esc(x.idx)+'% ocupación · '+x.occupied+' ocupadas · Ingresos '+x.ing+' · Egresos '+x.egr+' · Traslados '+x.tra+'</div>').join(""):'<div class="mut">Sin registros.</div>'}
+document.getElementById("fecha").value=today();render();
+</script>
+</body></html>
