@@ -137,3 +137,27 @@ alter publication supabase_realtime add table public.encounters;
 alter publication supabase_realtime add table public.events;
 alter publication supabase_realtime add table public.support_requests;
 alter publication supabase_realtime add table public.medications;
+
+
+-- Perfil automático al crear un usuario. Por seguridad, todo usuario nuevo entra como guardia.
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  insert into public.profiles(id,full_name,role)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data->>'full_name', split_part(coalesce(new.email,''),'@',1), 'Usuario HPJRM'),
+    'guardia'
+  )
+  on conflict(id) do nothing;
+  return new;
+end;
+$$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
+create policy profiles_update_admin on public.profiles for update to authenticated
+  using (public.my_role() in ('jefe','admin'))
+  with check (public.my_role() in ('jefe','admin'));
