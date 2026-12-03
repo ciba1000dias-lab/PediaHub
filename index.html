@@ -589,6 +589,10 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
 <div id="v7AuthPanel" class="card" style="margin-top:12px">
 <div class="section-title">🔐 Acceso seguro · PEDIATRÍA HPJRM</div>
 <div id="v7AuthBox"></div>
+</div><div id="v7CensusPanel" class="card" style="margin-top:12px">
+<div class="section-title">📊 Censo inteligente · presión por área</div>
+<div id="v7CensusBody" class="muted">Calculando...</div>
+<div style="display:flex;gap:6px;margin-top:10px"><button class="btn sm ghost" onclick="v7RenderCensusIntelligence()">↻ Actualizar censo</button></div>
 </div><div id="v7CommandPanel" class="card" style="margin-top:12px">
 <div class="section-title">🎛️ Centro de Mando · HPJRM</div>
 <div id="v7CommandBody" class="muted">Cargando indicadores...</div>
@@ -3473,6 +3477,7 @@ function ceChart(){let h=ceData.history.slice(-10);document.getElementById('ce_c
     if(typeof v7RenderPatientFlow==='function')v7RenderPatientFlow();
     if(typeof v7RenderOps==='function')v7RenderOps();
     if(typeof v7RenderCommandCenter==='function'){v7RenderCommandCenter();v7SubscribeCommandRealtime();}
+    if(typeof v7RenderCensusIntelligence==='function')v7RenderCensusIntelligence();
     if(window.HPJRM_REMOTE.user) await hpjrmSyncBeds();
   }
   async function signIn(email,password){
@@ -3742,6 +3747,21 @@ function hpjrmApplyRoleUI(){
  document.querySelectorAll('[data-role="jefe"]').forEach(el=>el.style.display=jefe?'':'none');
  document.querySelectorAll('[data-role="guardia-or-jefe"]').forEach(el=>el.style.display='');
  const badge=$('v7RoleBadge');if(badge)badge.textContent=hpjrmRole().toUpperCase();
+}
+
+
+/* ===== v7 CENSUS INTELLIGENCE ===== */
+async function v7RenderCensusIntelligence(){
+ const box=$('v7CensusBody');if(!box)return;
+ const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client,u=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user;
+ if(!sb||!u){box.innerHTML='<div class="muted">🔐 Inicia sesión para ver el censo inteligente.</div>';return;}
+ const {data:beds}=await sb.from('beds').select('id,code,area_id,status,is_operational,areas(name,code)');
+ const {data:enc}=await sb.from('encounters').select('bed_id,patients(age_text,diagnosis,note)').eq('status','active');
+ const B=beds||[],E=enc||[];
+ const map={};
+ B.forEach(b=>{const key=b.area_id||'other';if(!map[key])map[key]={name:b.areas?.name||'Área',total:0,op:0,occ:0,notes:0};map[key].total++;if(b.is_operational&&b.status!=='closed')map[key].op++;if(E.some(e=>e.bed_id===b.id)){map[key].occ++;const p=E.find(e=>e.bed_id===b.id)?.patients;if(p?.note)map[key].notes++;}});
+ const rows=Object.values(map).map(x=>{const pct=x.op?Math.round(x.occ/x.op*100):0;const pressure=pct>=90?'CRÍTICA':pct>=80?'ALTA':pct>=70?'MODERADA':'ESTABLE';return {...x,pct,pressure};});
+ box.innerHTML=rows.map(x=>'<div class="v7-census-row" style="padding:9px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between"><b>'+esc(x.name)+'</b><span><b>'+x.pct+'%</b> · '+esc(x.pressure)+'</span></div><small>'+x.occ+' ocupadas / '+x.op+' operacionales · '+x.notes+' con elemento particular registrado</small><div style="height:6px;background:var(--line);border-radius:8px;margin-top:5px"><div style="height:100%;width:'+Math.min(x.pct,100)+'%;background:currentColor;border-radius:8px"></div></div></div>').join('');
 }
 
 /* ===== FIN v7 BACKEND RUNTIME ===== */
