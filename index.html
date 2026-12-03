@@ -3238,25 +3238,57 @@ const CE_KEY='hpjrm_censo_v2';
 const CE_PHYS=108;
 const CE_AREAS=[
  {n:'🚨 Urgencia / Emergencia',b:[['E1','Emergencia 1'],['E2','Emergencia 2']]},
- {n:'🟦 Miscelánea',b:[...Array.from({length:5},(_,i)=>['M'+(i+1),'Cama '+(i+1)]),...Array.from({length:6},(_,i)=>['M'+(i+6),'Cama '+(i+6)]),...Array.from({length:6},(_,i)=>['M'+(i+12),'Cama '+(i+12)]),...Array.from({length:6},(_,i)=>['M'+(i+18),'Cuna '+(i+18)]),...Array.from({length:7},(_,i)=>['M'+(i+24),'Cama '+(i+24)]),...Array.from({length:5},(_,i)=>['M'+(i+31),'Cama '+(i+31)]),['M34','Cuna 34'],['M35','Cuna 35'],...Array.from({length:6},(_,i)=>['M'+(i+36),'Cama '+(i+36)]),...Array.from({length:10},(_,i)=>['M'+(i+42),'Cuna EDA '+(i+42)])]},
- {n:'🟩 Respiratorio 1',b:[...Array.from({length:8},(_,i)=>['R1-'+(i+1),(i<2?'Cuna ':'Cama ')+(i+1)]),...Array.from({length:6},(_,i)=>['R1-'+(i+9),'Cuna '+(i+9)]),...Array.from({length:12},(_,i)=>['R1-'+(i+15),'Cama '+(i+15)]),['R1-27','Cama 27 · corredor']]},
- {n:'🟪 Respiratorio 2',b:[[28,29,37,38],[30,31,35,36],[33,34],[39,40,48,49],[41,42,46,47],[44,45]].flatMap((r,j)=>r.map(x=>['R2-'+x,(x===31||x===39?'Cuna ':'Cama ')+x]))},
- {n:'⚙️ Otras áreas',b:[]}
+ {n:'🟦 Miscelánea · 51 espacios',b:[
+  ...Array.from({length:5},(_,i)=>['M'+(i+1),'Cama '+(i+1)+' · Cub 1']),
+  ...Array.from({length:6},(_,i)=>['M'+(i+6),'Cama '+(i+6)+' · Cub 2']),
+  ...Array.from({length:6},(_,i)=>['M'+(i+12),'Cama '+(i+12)+' · Cub 3']),
+  ...Array.from({length:6},(_,i)=>['M'+(i+18),'Cuna '+(i+18)+' · Cub 4']),
+  ...Array.from({length:7},(_,i)=>['M'+(i+24),'Cama '+(i+24)+' · Cub 5']),
+  ...Array.from({length:3},(_,i)=>['M'+(i+31),'Cama '+(i+31)+' · Cub 6']),
+  ['M34','Cuna 34 · Cub 6'],['M35','Cuna 35 · Cub 6'],
+  ...Array.from({length:6},(_,i)=>['M'+(i+36),'Cama '+(i+36)+' · Cub 7']),
+  ...Array.from({length:8},(_,i)=>['M'+(i+42),'Cuna EDA '+(i+42)+' · Cub 8'])
+ ]},
+ {n:'🟩 Respiratorio 1 · 27 espacios',b:[
+  ['R1-1','Cuna 1 · Cub 1'],['R1-2','Cuna 2 · Cub 1'],
+  ...Array.from({length:4},(_,i)=>['R1-'+(i+3),'Cama '+(i+3)+' · Cub 1']),
+  ['R1-7','Cama 7 · semi-aislado · Cub 1'],['R1-8','Cama 8 · semi-aislado · Cub 1'],
+  ...Array.from({length:6},(_,i)=>['R1-'+(i+9),'Cuna '+(i+9)+' · Cub 2']),
+  ...Array.from({length:6},(_,i)=>['R1-'+(i+15),'Cama '+(i+15)+' · Cub 3']),
+  ...Array.from({length:6},(_,i)=>['R1-'+(i+21),'Cama '+(i+21)+' · Cub 4']),
+  ['R1-27','Cama 27 · corredor']
+ ]},
+ {n:'🟪 Respiratorio 2 · 24 espacios',b:[
+  ...[28,29,37,38].map(x=>['R2-'+x,'Cama '+x+' · Habitación izq. 1']),
+  ...[30,31,35,36].map(x=>['R2-'+x,x===31?'Cuna 31 · Habitación izq. 2':'Cama '+x+' · Habitación izq. 2']),
+  ...[33,34].map(x=>['R2-'+x,'Cama '+x+' · Habitación izq. 3']),
+  ...[39,40,48,49].map(x=>['R2-'+x,x===39?'Cuna 39 · Habitación der. 1':'Cama '+x+' · Habitación der. 1']),
+  ...[41,42,46,47].map(x=>['R2-'+x,'Cama '+x+' · Habitación der. 2']),
+  ...[44,45].map(x=>['R2-'+x,'Cama '+x+' · Habitación der. 3'])
+ ]},
+ {n:'⚙️ Otras áreas · 4 espacios físicos pendientes de identificación',b:[
+  ['O-1','Espacio físico pendiente 1'],['O-2','Espacio físico pendiente 2'],
+  ['O-3','Espacio físico pendiente 3'],['O-4','Espacio físico pendiente 4']
+ ]}
 ];
+const CE_PHYS=108, CE_OPERATIONAL=94, CE_UNAVAILABLE=14;
 const ceAll=()=>CE_AREAS.flatMap(a=>a.b);
-for(let i=1; i<=CE_PHYS-ceAll().length;i++) CE_AREAS[4].b.push(['O-'+i,'Espacio '+i]);
 let ceData=JSON.parse(localStorage.getItem(CE_KEY)||'{}'); ceData.beds=ceData.beds||{}; ceData.history=ceData.history||[];
+// Estados conocidos: Miscelánea Cub 1 (camas 1-5) y Respiratorio 1 Cub 1 (1-8) están inicialmente no disponibles.
+for(let i=1;i<=5;i++) if(!ceData.beds['M'+i]) ceData.beds['M'+i]='closed';
+for(let i=1;i<=8;i++) if(!ceData.beds['R1-'+i]) ceData.beds['R1-'+i]='closed';
 function ceStatus(id){return ceData.beds[id]||'free'}
 function ceCounts(){let c={free:0,occupied:0,closed:0,reserved:0,isolation:0};ceAll().forEach(b=>{let x=ceStatus(b[0]);c[x]=(c[x]||0)+1});return c}
 function ceRender(){
- const d=document.getElementById('ce_fecha');if(!d.value)d.value=new Date().toISOString().slice(0,10);const c=ceCounts(),op=CE_PHYS-c.closed,idx=op?c.occupied/op*100:0;
- document.getElementById('ce_stats').innerHTML=[[108,'Espacios físicos'],[op,'Operacionales'],[c.closed,'No disponibles'],[c.occupied,'Ocupadas'],[c.free,'Disponibles'],[idx.toFixed(1)+'%','Índice ocupacional']].map(x=>'<div class="stat"><div class="n">'+x[0]+'</div><div class="l">'+x[1]+'</div></div>').join('');
+ const d=document.getElementById('ce_fecha');if(!d.value)d.value=new Date().toISOString().slice(0,10);
+ const c=ceCounts(),idx=CE_OPERATIONAL?c.occupied/CE_OPERATIONAL*100:0;
+ document.getElementById('ce_stats').innerHTML=[[CE_PHYS,'Espacios físicos'],[CE_OPERATIONAL,'Operacionales'],[CE_UNAVAILABLE,'No disponibles'],[c.occupied,'Ocupadas'],[c.free,'Disponibles'],[idx.toFixed(1)+'%','Índice ocupacional']].map(x=>'<div class="stat"><div class="n">'+x[0]+'</div><div class="l">'+x[1]+'</div></div>').join('');
  document.getElementById('ce_alert').innerHTML=idx>=90?'<div class="alert rojo"><b>⚠️ Alta ocupación.</b> Valore capacidad de respuesta y proyección por área.</div>':idx>=80?'<div class="alert amarillo"><b>🟡 Vigilancia.</b> Ocupación elevada.</div>':'<div class="alert verde"><b>🟢 Sin alerta global.</b> Mantenga seguimiento diario.</div>';
  document.getElementById('ce_map').innerHTML=CE_AREAS.map(a=>'<div class="card" style="margin:8px 0;padding:10px"><b>'+a.n+'</b><div class="bed-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px;margin-top:8px">'+a.b.map(b=>{let x=ceStatus(b[0]),cl={free:'verde',occupied:'rojo',closed:'gris',reserved:'amarillo',isolation:'morado'}[x];return '<button class="btn sm '+cl+'" onclick="ceCycle(\''+b[0]+'\')" style="min-height:52px;white-space:normal">'+({free:'🟢',occupied:'🔴',closed:'⚫',reserved:'🟡',isolation:'🟣'}[x])+' '+b[1]+'<br><small>'+({free:'Disponible',occupied:'Ocupada',closed:'No disponible',reserved:'Reservada',isolation:'Aislamiento'}[x])+'</small></button>'}).join('')+'</div></div>').join('');
  ceChart();
 }
 function ceCycle(id){const o=['free','occupied','reserved','isolation','closed'];let x=ceStatus(id);ceData.beds[id]=o[(o.indexOf(x)+1)%o.length];localStorage.setItem(CE_KEY,JSON.stringify(ceData));ceRender()}
-function ceGuardar(){const f=document.getElementById('ce_fecha').value,c=ceCounts(),op=CE_PHYS-c.closed;ceData.history=ceData.history.filter(x=>x.fecha!==f);ceData.history.push({fecha:f,occupied:c.occupied,operational:op,ing:+document.getElementById('ce_ing').value||0,egr:+document.getElementById('ce_egr').value||0,tra:+document.getElementById('ce_tra').value||0,idx:(c.occupied/Math.max(1,op)*100).toFixed(1)});ceData.history.sort((a,b)=>a.fecha.localeCompare(b.fecha));localStorage.setItem(CE_KEY,JSON.stringify(ceData));ceRender();toast('Censo guardado: '+f)}
+function ceGuardar(){const f=document.getElementById('ce_fecha').value,c=ceCounts();ceData.history=ceData.history.filter(x=>x.fecha!==f);ceData.history.push({fecha:f,occupied:c.occupied,operational:CE_OPERATIONAL,ing:+document.getElementById('ce_ing').value||0,egr:+document.getElementById('ce_egr').value||0,tra:+document.getElementById('ce_tra').value||0,idx:(c.occupied/Math.max(1,CE_OPERATIONAL)*100).toFixed(1)});ceData.history.sort((a,b)=>a.fecha.localeCompare(b.fecha));localStorage.setItem(CE_KEY,JSON.stringify(ceData));ceRender();toast('Censo guardado: '+f)}
 function ceChart(){let h=ceData.history.slice(-10);document.getElementById('ce_chart').innerHTML=h.length?h.map(x=>'<div style="display:flex;gap:7px;align-items:center;margin:6px 0"><span style="width:72px;font-size:.7em">'+x.fecha+'</span><div style="flex:1;height:12px;background:var(--g200);border-radius:8px;overflow:hidden"><i style="display:block;height:100%;width:'+Math.min(100,+x.idx)+'%;background:linear-gradient(90deg,var(--verde),var(--amarillo),var(--rojo))"></i></div><b style="width:45px;text-align:right">'+x.idx+'%</b></div>').join(''):'<span style="color:var(--txt2);font-size:.8em">Aún no hay censos guardados.</span>';document.getElementById('ce_history').innerHTML=[...ceData.history].reverse().slice(0,12).map(x=>'<div style="padding:7px 0;border-bottom:1px solid var(--border);font-size:.8em"><b>'+x.fecha+'</b> · '+x.idx+'% · '+x.occupied+' ocupadas · In '+x.ing+' · Eg '+x.egr+' · Tr '+x.tra+'</div>').join('')||'<span style="color:var(--txt2);font-size:.8em">Sin registros.</span>'}
 /* ===== FIN CENSO ===== */
 </script>
