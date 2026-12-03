@@ -235,6 +235,13 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
 .v7-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.v7-kpi{padding:10px;border-radius:12px;background:var(--g100);text-align:center}.v7-kpi .n{font-size:1.3em;font-weight:800}.v7-kpi .l{font-size:.68em;color:var(--txt2)}
 .v7-bed{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);gap:8px}.v7-bed:last-child{border-bottom:0}.v7-bed .name{font-weight:700;font-size:.86em}.v7-bed .sub{font-size:.72em;color:var(--txt2)}
 @media(max-width:420px){.v7-role{grid-template-columns:1fr}.v7-kpis{grid-template-columns:repeat(2,1fr)}}
+
+#hpjrmGate{position:fixed;inset:0;z-index:5000;display:none;align-items:center;justify-content:center;padding:18px;background:linear-gradient(135deg,rgba(8,42,102,.96),rgba(11,61,145,.94));color:#fff}
+#hpjrmGate.show{display:flex}
+.hpjrm-gate-card{width:min(440px,100%);background:#fff;color:#111827;border-radius:24px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.35)}
+.hpjrm-gate-brand{text-align:center;margin-bottom:18px}.hpjrm-gate-brand .ico{font-size:46px}.hpjrm-gate-brand h1{font-size:1.35rem;margin:6px 0 2px}.hpjrm-gate-brand p{margin:0;color:#6b7280;font-size:.88rem}
+.hpjrm-gate-card input{width:100%;padding:13px 14px;margin:6px 0;border:1.5px solid #dde2ea;border-radius:12px;outline:none}.hpjrm-gate-card input:focus{border-color:#0b3d91;box-shadow:0 0 0 3px rgba(11,61,145,.12)}
+.hpjrm-gate-card button{width:100%;margin-top:8px;padding:13px;border:0;border-radius:12px;background:linear-gradient(135deg,#0b3d91,#082a66);color:#fff;font-weight:700;cursor:pointer}.hpjrm-gate-msg{min-height:20px;text-align:center;margin-top:10px;font-size:.82rem;color:#c8102e}
 </style>
 
 <!-- v7 backend runtime: safe public configuration only -->
@@ -242,6 +249,16 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+<div id="hpjrmGate" aria-modal="true" role="dialog">
+ <div class="hpjrm-gate-card">
+  <div class="hpjrm-gate-brand"><div class="ico">👶🏥</div><h1>PEDIATRÍA HPJRM</h1><p>Centro de Mando · acceso seguro</p></div>
+  <input id="hpjrmGateEmail" type="email" autocomplete="username" placeholder="Correo del usuario">
+  <input id="hpjrmGatePass" type="password" autocomplete="current-password" placeholder="Contraseña">
+  <button onclick="hpjrmGateLogin()">🔐 Entrar al Centro de Mando</button>
+  <div id="hpjrmGateMsg" class="hpjrm-gate-msg"></div>
+ </div>
+</div>
+
 
 <header class="app-header">
   <div class="logo">👶</div>
@@ -3286,6 +3303,30 @@ function compartirGmail(){
   window.location.href=`mailto:${to}?subject=${sub}&body=${body}`;
 }
 
+function hpjrmAuthGate(){
+ const gate=$('hpjrmGate'); if(!gate)return;
+ const remote=window.HPJRM_REMOTE;
+ if(!remote||!remote.enabled){gate.classList.remove('show');return;}
+ if(remote.user){gate.classList.remove('show');if(typeof navigateTo==='function')navigateTo('v7');return;}
+ gate.classList.add('show');
+}
+async function hpjrmGateLogin(){
+ const email=($('hpjrmGateEmail')||{}).value?.trim(),pass=($('hpjrmGatePass')||{}).value;
+ const msg=$('hpjrmGateMsg'); if(msg)msg.textContent='';
+ if(!email||!pass){if(msg)msg.textContent='Escribe correo y contraseña.';return;}
+ const remote=window.HPJRM_REMOTE;
+ if(!remote||!remote.client){if(msg)msg.textContent='Backend no disponible. Comprueba la conexión.';return;}
+ try{
+  const {data,error}=await remote.client.auth.signInWithPassword({email,password:pass});
+  if(error)throw error;
+  remote.user=data.user;
+  if(typeof remote.syncBeds==='function')await remote.syncBeds();
+  if(typeof hpjrmRenderAuthBox==='function')hpjrmRenderAuthBox();
+  if(typeof hpjrmAuthGate==='function')hpjrmAuthGate();
+  if(typeof v7RenderCommandCenter==='function')await v7RenderCommandCenter();
+ }catch(e){if(msg)msg.textContent='No se pudo iniciar sesión. Revisa las credenciales.';}
+}
+
 function initApp(){
   cargarDatos();
   if(state.config.tema) document.documentElement.dataset.theme=state.config.tema;
@@ -3491,9 +3532,9 @@ function ceChart(){let h=ceData.history.slice(-10);document.getElementById('ce_c
   }
   async function signIn(email,password){
     const {data,error}=await sb.auth.signInWithPassword({email,password});
-    if(error)throw error; window.HPJRM_REMOTE.user=data.user; await loadProfile(data.user); await hpjrmSyncBeds(); hpjrmRenderAuth(); return data.user;
+    if(error)throw error; window.HPJRM_REMOTE.user=data.user; await loadProfile(data.user); await hpjrmSyncBeds(); hpjrmRenderAuth(); hpjrmAuthGate(); return data.user;
   }
-  async function signOut(){await sb.auth.signOut();window.HPJRM_REMOTE.user=null;window.HPJRM_REMOTE.profile=null;hpjrmRenderAuth();v7RenderPatientFlow();v7RenderOps();}
+  async function signOut(){await sb.auth.signOut();window.HPJRM_REMOTE.user=null;window.HPJRM_REMOTE.profile=null;hpjrmRenderAuth();v7RenderPatientFlow();v7RenderOps();hpjrmAuthGate();}
   async function hpjrmSyncBeds(){
     if(!window.HPJRM_REMOTE.user)return;
     const {data,error}=await sb.from('beds').select('id,code,label,status,area_id').eq('active',true);
@@ -3530,7 +3571,7 @@ function ceChart(){let h=ceData.history.slice(-10);document.getElementById('ce_c
   sb.auth.onAuthStateChange(async (_event,session)=>{window.HPJRM_REMOTE.user=session?session.user:null;if(session)await loadProfile(session.user);else window.HPJRM_REMOTE.profile=null;hpjrmRenderAuth();});
   window.HPJRM_REMOTE.signIn=signIn;window.HPJRM_REMOTE.signOut=signOut;window.HPJRM_REMOTE.syncBeds=hpjrmSyncBeds;window.HPJRM_REMOTE.updateBed=updateBedRemote;window.HPJRM_REMOTE.registerPatient=registerPatientRemote;window.HPJRM_REMOTE.createSupport=createSupportRemote;
   sb.channel('hpjrm-live').on('postgres_changes',{event:'*',schema:'public',table:'beds'},()=>hpjrmSyncBeds()).on('postgres_changes',{event:'*',schema:'public',table:'support_requests'},()=>{if(typeof v7SetStats==='function')v7SetStats();}).subscribe();
-  window.addEventListener('load',refreshSession);
+  window.addEventListener('load',async()=>{await refreshSession();hpjrmAuthGate();});
 })();
 async function v7RenderOps(){
  const box=$('v7OpsBody');if(!box)return;
