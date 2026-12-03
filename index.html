@@ -236,6 +236,10 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
 .v7-bed{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);gap:8px}.v7-bed:last-child{border-bottom:0}.v7-bed .name{font-weight:700;font-size:.86em}.v7-bed .sub{font-size:.72em;color:var(--txt2)}
 @media(max-width:420px){.v7-role{grid-template-columns:1fr}.v7-kpis{grid-template-columns:repeat(2,1fr)}}
 </style>
+
+<!-- v7 backend runtime: safe public configuration only -->
+<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -581,7 +585,8 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
 
 <section class="view" id="view-v7">
   <div class="v7-hero">
-    <div class="eyebrow">PEDIATRÍA HPJRM · v7.0</div>
+    <div class="eyebrow">PEDIATRÍA HPJRM · v7.0</div><div id="v7AuthStatus" style="margin-top:10px"></div>
+
     <h2>Plataforma multiusuario del Servicio</h2>
     <p>Una misma aplicación, diferentes funciones según el usuario. Esta primera capa prepara el Centro de Mando y la interfaz de la guardia.</p>
     <div class="v7-live"><span class="v7-dot"></span><span>Arquitectura preparada para datos compartidos · backend online pendiente de conexión</span></div>
@@ -3343,10 +3348,18 @@ function g7SavePatient(){
   const hc=$('g7_hc').value.trim(),bed=$('g7_bed').value;
   if(!hc||!bed){toast('Complete HC y cama','err');return;}
   const p={id:uuid(),hc,area:$('g7_area').value,bed,age:$('g7_age').value.trim(),dx:$('g7_dx').value.trim(),note:$('g7_note').value.trim(),at:nowISO(),sync:'pending'};
-  v7Data.patients.unshift(p); v7Data.patients=v7Data.patients.slice(0,100);
-  ceData.beds[bed]='occupied'; localStorage.setItem(CE_KEY,JSON.stringify(ceData)); localStorage.setItem(V7_KEY,JSON.stringify(v7Data));
-  $('g7_hc').value=''; $('g7_age').value=''; $('g7_dx').value=''; $('g7_note').value='';
-  g7LoadBeds(); g7RenderRecent(); toast('Ingreso registrado · pendiente de sincronización','ok');
+  if(window.HPJRM_REMOTE&&window.HPJRM_REMOTE.enabled&&window.HPJRM_REMOTE.user){
+    toast('Registrando en servidor…','warn');
+    window.HPJRM_REMOTE.registerPatient(p).then(()=>{
+      p.sync='synced';v7Data.patients.unshift(p);v7Data.patients=v7Data.patients.slice(0,100);localStorage.setItem(V7_KEY,JSON.stringify(v7Data));
+      ceData.beds[bed]='occupied';localStorage.setItem(CE_KEY,JSON.stringify(ceData));
+      ['g7_hc','g7_age','g7_dx','g7_note'].forEach(id=>$(id).value='');g7LoadBeds();g7RenderRecent();v7SetStats();toast('Ingreso sincronizado','ok');
+    }).catch(e=>toast('Ingreso no sincronizado: '+(e.message||'error'),'err'));
+    return;
+  }
+  v7Data.patients.unshift(p);v7Data.patients=v7Data.patients.slice(0,100);ceData.beds[bed]='occupied';
+  localStorage.setItem(CE_KEY,JSON.stringify(ceData));localStorage.setItem(V7_KEY,JSON.stringify(v7Data));
+  ['g7_hc','g7_age','g7_dx','g7_note'].forEach(id=>$(id).value='');g7LoadBeds();g7RenderRecent();toast('Ingreso local · pendiente de sincronización','ok');
 }
 function g7RenderRecent(){
   const o=$('g7_recent'); if(!o)return;
@@ -3412,6 +3425,91 @@ function ceCycle(id){const o=['free','occupied','reserved','isolation','closed']
 function ceGuardar(){const f=document.getElementById('ce_fecha').value,c=ceCounts();ceData.history=ceData.history.filter(x=>x.fecha!==f);ceData.history.push({fecha:f,occupied:c.occupied,operational:CE_OPERATIONAL,ing:+document.getElementById('ce_ing').value||0,egr:+document.getElementById('ce_egr').value||0,tra:+document.getElementById('ce_tra').value||0,idx:(c.occupied/Math.max(1,CE_OPERATIONAL)*100).toFixed(1)});ceData.history.sort((a,b)=>a.fecha.localeCompare(b.fecha));localStorage.setItem(CE_KEY,JSON.stringify(ceData));ceRender();toast('Censo guardado: '+f)}
 function ceChart(){let h=ceData.history.slice(-10);document.getElementById('ce_chart').innerHTML=h.length?h.map(x=>'<div style="display:flex;gap:7px;align-items:center;margin:6px 0"><span style="width:72px;font-size:.7em">'+x.fecha+'</span><div style="flex:1;height:12px;background:var(--g200);border-radius:8px;overflow:hidden"><i style="display:block;height:100%;width:'+Math.min(100,+x.idx)+'%;background:linear-gradient(90deg,var(--verde),var(--amarillo),var(--rojo))"></i></div><b style="width:45px;text-align:right">'+x.idx+'%</b></div>').join(''):'<span style="color:var(--txt2);font-size:.8em">Aún no hay censos guardados.</span>';document.getElementById('ce_history').innerHTML=[...ceData.history].reverse().slice(0,12).map(x=>'<div style="padding:7px 0;border-bottom:1px solid var(--border);font-size:.8em"><b>'+x.fecha+'</b> · '+x.idx+'% · '+x.occupied+' ocupadas · In '+x.ing+' · Eg '+x.egr+' · Tr '+x.tra+'</div>').join('')||'<span style="color:var(--txt2);font-size:.8em">Sin registros.</span>'}
 /* ===== FIN CENSO ===== */
+
+/* ===== v7 BACKEND RUNTIME ===== */
+(function(){
+  const cfg=window.HPJRM_SUPABASE||null;
+  window.HPJRM_REMOTE={enabled:false,client:null,user:null,profile:null};
+  if(!cfg||!cfg.url||!cfg.anonKey){
+    console.info('HPJRM v7: backend no configurado; modo local conservado.');
+    return;
+  }
+  if(!window.supabase||!window.supabase.createClient){
+    console.warn('HPJRM v7: Supabase SDK no disponible.'); return;
+  }
+  const sb=window.supabase.createClient(cfg.url,cfg.anonKey);
+  window.HPJRM_REMOTE.enabled=true; window.HPJRM_REMOTE.client=sb;
+  async function loadProfile(user){
+    if(!user)return null;
+    const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+    if(error){console.error(error);return null;}
+    window.HPJRM_REMOTE.profile=data||null;
+    if(data&&data.role){v7Data.role=data.role==='admin'||data.role==='jefe'?'jefe':'guardia';localStorage.setItem(V7_KEY,JSON.stringify(v7Data));if(typeof renderV7==='function')renderV7();}
+    return data;
+  }
+  async function refreshSession(){
+    const {data}=await sb.auth.getSession();
+    window.HPJRM_REMOTE.user=data&&data.session?data.session.user:null;
+    await loadProfile(window.HPJRM_REMOTE.user);
+    if(typeof hpjrmRenderAuth==='function')hpjrmRenderAuth();
+    if(window.HPJRM_REMOTE.user) await hpjrmSyncBeds();
+  }
+  async function signIn(email,password){
+    const {data,error}=await sb.auth.signInWithPassword({email,password});
+    if(error)throw error; window.HPJRM_REMOTE.user=data.user; await loadProfile(data.user); await hpjrmSyncBeds(); hpjrmRenderAuth(); return data.user;
+  }
+  async function signOut(){await sb.auth.signOut();window.HPJRM_REMOTE.user=null;window.HPJRM_REMOTE.profile=null;hpjrmRenderAuth();}
+  async function hpjrmSyncBeds(){
+    if(!window.HPJRM_REMOTE.user)return;
+    const {data,error}=await sb.from('beds').select('id,code,label,status,area_id').eq('active',true);
+    if(error){console.warn('HPJRM beds sync',error);return;}
+    (data||[]).forEach(b=>{let local=b.code; if(local)ceData.beds[local]=b.status;});
+    localStorage.setItem(CE_KEY,JSON.stringify(ceData));
+    if(typeof ceRender==='function')ceRender();
+    if(typeof g7LoadBeds==='function')g7LoadBeds();
+  }
+  async function updateBedRemote(code,status){
+    if(!window.HPJRM_REMOTE.enabled||!window.HPJRM_REMOTE.user)return false;
+    const {error}=await sb.from('beds').update({status,updated_by:window.HPJRM_REMOTE.user.id,updated_at:new Date().toISOString()}).eq('code',code);
+    if(error){console.error(error);toast('No se pudo sincronizar la cama','err');return false;} return true;
+  }
+  async function registerPatientRemote(p){
+    if(!window.HPJRM_REMOTE.enabled||!window.HPJRM_REMOTE.user)return null;
+    const area=CE_AREAS[+p.area];
+    const {data:bed,error:be}=await sb.from('beds').select('id,area_id,code,status').eq('code',p.bed).maybeSingle();
+    if(be||!bed)throw new Error('Cama no encontrada en backend');
+    if(bed.status!=='free')throw new Error('La cama ya no está disponible');
+    const {data:patient,error:pe}=await sb.from('patients').insert({hc:p.hc,age_text:p.age||null,diagnosis:p.dx||null,note:p.note||null,created_by:window.HPJRM_REMOTE.user.id}).select('id').single();
+    if(pe)throw pe;
+    const {data:enc,error:ee}=await sb.from('encounters').insert({patient_id:patient.id,bed_id:bed.id,status:'active',created_by:window.HPJRM_REMOTE.user.id}).select('id').single();
+    if(ee)throw ee;
+    const ok=await updateBedRemote(p.bed,'occupied'); if(!ok)throw new Error('No se pudo ocupar la cama');
+    await sb.from('audit_logs').insert({actor_id:window.HPJRM_REMOTE.user.id,action:'create',entity:'encounter',entity_id:enc.id,details:{bed:p.bed,area:area?area.n:null}});
+    return {patientId:patient.id,encounterId:enc.id};
+  }
+  async function createSupportRemote(message,priority){
+    if(!window.HPJRM_REMOTE.user)return false;
+    const {error}=await sb.from('support_requests').insert({message:message||null,priority:priority||'normal',created_by:window.HPJRM_REMOTE.user.id});
+    return !error;
+  }
+  sb.auth.onAuthStateChange(async (_event,session)=>{window.HPJRM_REMOTE.user=session?session.user:null;if(session)await loadProfile(session.user);else window.HPJRM_REMOTE.profile=null;hpjrmRenderAuth();});
+  window.HPJRM_REMOTE.signIn=signIn;window.HPJRM_REMOTE.signOut=signOut;window.HPJRM_REMOTE.syncBeds=hpjrmSyncBeds;window.HPJRM_REMOTE.updateBed=updateBedRemote;window.HPJRM_REMOTE.registerPatient=registerPatientRemote;window.HPJRM_REMOTE.createSupport=createSupportRemote;
+  sb.channel('hpjrm-live').on('postgres_changes',{event:'*',schema:'public',table:'beds'},()=>hpjrmSyncBeds()).on('postgres_changes',{event:'*',schema:'public',table:'support_requests'},()=>{if(typeof v7SetStats==='function')v7SetStats();}).subscribe();
+  window.addEventListener('load',refreshSession);
+})();
+function hpjrmRenderAuth(){
+  const box=$('v7AuthStatus'); if(!box)return;
+  if(!window.HPJRM_REMOTE.enabled){box.innerHTML='<span class="pill amarillo">☁️ Backend pendiente de configurar</span>';return;}
+  const u=window.HPJRM_REMOTE.user,p=window.HPJRM_REMOTE.profile;
+  box.innerHTML=u?'<span class="pill verde">🟢 Conectado · '+esc((p&&p.full_name)||u.email||'usuario')+'</span> <button class="btn sm ghost" onclick="HPJRM_REMOTE.signOut()">Salir</button>':'<button class="btn sm cyan" onclick="hpjrmOpenLogin()">🔐 Iniciar sesión</button>';
+}
+function hpjrmOpenLogin(){
+  const email=prompt('Correo del usuario HPJRM'); if(!email)return; const password=prompt('Contraseña'); if(!password)return;
+  if(!window.HPJRM_REMOTE.enabled){toast('Backend aún no configurado','warn');return;}
+  window.HPJRM_REMOTE.signIn(email,password).then(()=>toast('Sesión iniciada','ok')).catch(e=>toast('No se pudo iniciar sesión: '+(e.message||'error'),'err'));
+}
+/* ===== FIN v7 BACKEND RUNTIME ===== */
+
 </script>
 </body>
 </html>
