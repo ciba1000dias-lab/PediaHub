@@ -3469,7 +3469,7 @@ function ceChart(){let h=ceData.history.slice(-10);document.getElementById('ce_c
     if(typeof hpjrmRenderAuth==='function')hpjrmRenderAuth();
     if(typeof v7RenderPatientFlow==='function')v7RenderPatientFlow();
     if(typeof v7RenderOps==='function')v7RenderOps();
-    if(typeof v7RenderCommandCenter==='function')v7RenderCommandCenter();
+    if(typeof v7RenderCommandCenter==='function'){v7RenderCommandCenter();v7SubscribeCommandRealtime();}
     if(window.HPJRM_REMOTE.user) await hpjrmSyncBeds();
   }
   async function signIn(email,password){
@@ -3651,7 +3651,20 @@ window.HPJRM_OPS={data:hpjrmRemoteData,event:hpjrmCreateEvent,support:hpjrmCreat
 
 
 /* ===== v7 COMMAND CENTER ===== */
-async function v7RenderCommandCenter(){
+async function v7SubscribeCommandRealtime(){
+ const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client;
+ if(!sb||!window.HPJRM_REMOTE.user)return;
+ if(window.__v7cmdsub)try{sb.removeChannel(window.__v7cmdsub)}catch(e){}
+ window.__v7cmdsub=sb.channel('v7-command-live')
+ .on('postgres_changes',{event:'*',schema:'public',table:'beds'},()=>v7RenderCommandCenter())
+ .on('postgres_changes',{event:'*',schema:'public',table:'encounters'},()=>v7RenderCommandCenter())
+ .on('postgres_changes',{event:'*',schema:'public',table:'events'},()=>{v7RenderCommandCenter();v7RenderOps()})
+ .on('postgres_changes',{event:'*',schema:'public',table:'support_requests'},()=>{v7RenderCommandCenter();v7RenderOps()})
+ .on('postgres_changes',{event:'*',schema:'public',table:'medications'},()=>{v7RenderCommandCenter();v7RenderOps()})
+ .subscribe();
+}
+
+function v7RenderCommandCenter(){
  const box=$('v7CommandBody'); if(!box)return;
  const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client;
  if(!sb||!(window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user)){box.innerHTML='<div class="muted">🔐 Inicia sesión para datos en tiempo real.</div>';return;}
