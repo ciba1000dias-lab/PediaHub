@@ -586,7 +586,14 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
 <section class="view" id="view-v7">
   <div class="v7-hero">
     <div class="eyebrow">PEDIATRÍA HPJRM · v7.0</div><div id="v7AuthStatus" style="margin-top:10px"></div>
-<div id="v7FlowPanel" class="card" style="margin-top:12px">
+<div id="v7OpsPanel" class="card" style="margin-top:12px">
+<div class="section-title">🚨 Operaciones en tiempo real</div>
+<div id="v7OpsBody" class="muted">Inicia sesión para ver eventos, apoyo y medicamentos.</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+<button class="btn sm cyan" onclick="v7NewSupport()">📢 Solicitar apoyo</button>
+<button class="btn sm ghost" onclick="v7NewEvent()">🚨 Reportar evento</button>
+<button class="btn sm ghost" onclick="v7RenderOps()">↻ Actualizar</button>
+</div></div><div id="v7FlowPanel" class="card" style="margin-top:12px">
   <div class="section-title">🛏️ Flujo de pacientes</div>
   <div id="v7FlowBody" class="muted">Inicia sesión para consultar ingresos activos.</div>
 </div>
@@ -3457,13 +3464,14 @@ function ceChart(){let h=ceData.history.slice(-10);document.getElementById('ce_c
     await loadProfile(window.HPJRM_REMOTE.user);
     if(typeof hpjrmRenderAuth==='function')hpjrmRenderAuth();
     if(typeof v7RenderPatientFlow==='function')v7RenderPatientFlow();
+    if(typeof v7RenderOps==='function')v7RenderOps();
     if(window.HPJRM_REMOTE.user) await hpjrmSyncBeds();
   }
   async function signIn(email,password){
     const {data,error}=await sb.auth.signInWithPassword({email,password});
     if(error)throw error; window.HPJRM_REMOTE.user=data.user; await loadProfile(data.user); await hpjrmSyncBeds(); hpjrmRenderAuth(); return data.user;
   }
-  async function signOut(){await sb.auth.signOut();window.HPJRM_REMOTE.user=null;window.HPJRM_REMOTE.profile=null;hpjrmRenderAuth();v7RenderPatientFlow();}
+  async function signOut(){await sb.auth.signOut();window.HPJRM_REMOTE.user=null;window.HPJRM_REMOTE.profile=null;hpjrmRenderAuth();v7RenderPatientFlow();v7RenderOps();}
   async function hpjrmSyncBeds(){
     if(!window.HPJRM_REMOTE.user)return;
     const {data,error}=await sb.from('beds').select('id,code,label,status,area_id').eq('active',true);
@@ -3502,7 +3510,20 @@ function ceChart(){let h=ceData.history.slice(-10);document.getElementById('ce_c
   sb.channel('hpjrm-live').on('postgres_changes',{event:'*',schema:'public',table:'beds'},()=>hpjrmSyncBeds()).on('postgres_changes',{event:'*',schema:'public',table:'support_requests'},()=>{if(typeof v7SetStats==='function')v7SetStats();}).subscribe();
   window.addEventListener('load',refreshSession);
 })();
-async function v7RenderPatientFlow(){
+async async function v7RenderOps(){
+ const box=$('v7OpsBody');if(!box)return;
+ if(!window.HPJRM_REMOTE||!window.HPJRM_REMOTE.user){box.innerHTML='🔐 Requiere sesión.';return;}
+ const d=await hpjrmRemoteData();
+ const critical=d.events.filter(x=>x.priority==='critical'||x.priority==='high');
+ const pending=d.supports.length;
+ const unavailable=d.meds.filter(x=>!x.available);
+ box.innerHTML='<div class="grid2"><div><b>🚨 Eventos abiertos:</b> '+d.events.length+'<br><b>⚠️ Alta prioridad:</b> '+critical.length+'</div><div><b>📢 Apoyos pendientes:</b> '+pending+'<br><b>💊 Familias no disponibles:</b> '+unavailable.length+'</div></div>'+
+ (critical.length?'<div style="margin-top:8px"><b>Atención prioritaria</b><br>'+critical.slice(0,5).map(x=>'• '+esc(x.title)+' <small>('+esc(x.priority)+')</small>').join('<br>')+'</div>':'');
+}
+async function v7NewSupport(){const m=prompt('¿Qué apoyo necesita la guardia?');if(!m)return;try{await hpjrmCreateSupport(m,'high');toast('Solicitud enviada al Centro de Mando','ok');v7RenderOps();}catch(e){toast(e.message||'Error','err')}}
+async function v7NewEvent(){const t=prompt('Título del evento');if(!t)return;const d=prompt('Descripción breve')||'';try{await hpjrmCreateEvent(t,d,'normal','guardia');toast('Evento registrado','ok');v7RenderOps();}catch(e){toast(e.message||'Error','err')}}
+
+function v7RenderPatientFlow(){
   const box=$('v7FlowBody'); if(!box)return;
   if(!window.HPJRM_REMOTE||!window.HPJRM_REMOTE.user){box.innerHTML='🔐 Requiere sesión.';return;}
   const rows=await hpjrmRemoteEncounters();
@@ -3565,6 +3586,37 @@ async function hpjrmTransferEncounter(id,newBedCode){
   return true;
 }
 window.HPJRM_PATIENT_FLOW={list:hpjrmRemoteEncounters,discharge:hpjrmDischargeEncounter,transfer:hpjrmTransferEncounter};
+
+
+async function hpjrmRemoteData(){
+  const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client,u=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user;
+  if(!sb||!u)return {events:[],supports:[],meds:[]};
+  const [ev,su,me]=await Promise.all([
+    sb.from('events').select('*').neq('status','closed').order('created_at',{ascending:false}).limit(30),
+    sb.from('support_requests').select('*').neq('status','resolved').order('created_at',{ascending:false}).limit(30),
+    sb.from('medications').select('*').order('family').order('name')
+  ]);
+  return {events:ev.data||[],supports:su.data||[],meds:me.data||[]};
+}
+async function hpjrmCreateEvent(title,description,priority,type){
+  const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client,u=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user;
+  if(!sb||!u)throw new Error('Sesión no disponible');
+  const {error}=await sb.from('events').insert({title,description:description||null,priority:priority||'normal',type:type||'general',created_by:u.id});
+  if(error)throw error;
+}
+async function hpjrmCreateSupport(message,priority){
+  if(window.HPJRM_REMOTE&&window.HPJRM_REMOTE.createSupport){
+    const ok=await window.HPJRM_REMOTE.createSupport(message,priority); if(!ok)throw new Error('No se pudo enviar la solicitud');
+    return;
+  } throw new Error('Sesión no disponible');
+}
+async function hpjrmSetMedication(id,available,quantity){
+  const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client,u=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user;
+  if(!sb||!u)throw new Error('Sesión no disponible');
+  const {error}=await sb.from('medications').update({available,quantity_text:quantity||null,updated_by:u.id,updated_at:new Date().toISOString()}).eq('id',id);
+  if(error)throw error;
+}
+window.HPJRM_OPS={data:hpjrmRemoteData,event:hpjrmCreateEvent,support:hpjrmCreateSupport,medication:hpjrmSetMedication};
 
 /* ===== FIN v7 BACKEND RUNTIME ===== */
 
