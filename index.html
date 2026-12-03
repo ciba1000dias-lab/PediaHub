@@ -586,7 +586,11 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
 <section class="view" id="view-v7">
   <div class="v7-hero">
     <div class="eyebrow">PEDIATRÍA HPJRM · v7.0</div><div id="v7AuthStatus" style="margin-top:10px"></div>
-<div id="v7OpsPanel" class="card" style="margin-top:12px">
+<div id="v7CommandPanel" class="card" style="margin-top:12px">
+<div class="section-title">🎛️ Centro de Mando · HPJRM</div>
+<div id="v7CommandBody" class="muted">Cargando indicadores...</div>
+<div style="display:flex;gap:6px;margin-top:10px"><button class="btn sm ghost" onclick="v7RenderCommandCenter()">↻ Actualizar indicadores</button></div>
+</div><div id="v7OpsPanel" class="card" style="margin-top:12px">
 <div class="section-title">🚨 Operaciones en tiempo real</div>
 <div id="v7OpsBody" class="muted">Inicia sesión para ver eventos, apoyo y medicamentos.</div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
@@ -3465,6 +3469,7 @@ function ceChart(){let h=ceData.history.slice(-10);document.getElementById('ce_c
     if(typeof hpjrmRenderAuth==='function')hpjrmRenderAuth();
     if(typeof v7RenderPatientFlow==='function')v7RenderPatientFlow();
     if(typeof v7RenderOps==='function')v7RenderOps();
+    if(typeof v7RenderCommandCenter==='function')v7RenderCommandCenter();
     if(window.HPJRM_REMOTE.user) await hpjrmSyncBeds();
   }
   async function signIn(email,password){
@@ -3643,6 +3648,28 @@ window.HPJRM_OPS={data:hpjrmRemoteData,event:hpjrmCreateEvent,support:hpjrmCreat
  };
  window.addEventListener('online',async()=>{if(window.HPJRM_OUTBOX){const x=await window.HPJRM_OUTBOX.flush();if(x.sent)toast('Sincronizados '+x.sent+' cambios pendientes','ok');}});
 })();
+
+
+/* ===== v7 COMMAND CENTER ===== */
+async function v7RenderCommandCenter(){
+ const box=$('v7CommandBody'); if(!box)return;
+ const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client;
+ if(!sb||!(window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user)){box.innerHTML='<div class="muted">🔐 Inicia sesión para datos en tiempo real.</div>';return;}
+ const [beds,enc,ev,su,med]=await Promise.all([
+  sb.from('beds').select('id,code,area_id,status,is_operational'),
+  sb.from('encounters').select('id,bed_id,patient_id,status,admitted_at,discharged_at').eq('status','active'),
+  sb.from('events').select('id,title,priority,status,created_at').neq('status','closed').order('created_at',{ascending:false}).limit(8),
+  sb.from('support_requests').select('id,message,priority,status,created_at').neq('status','resolved').order('created_at',{ascending:false}).limit(8),
+  sb.from('medications').select('id,name,family,available')
+ ]);
+ const B=beds.data||[],E=enc.data||[],EV=ev.data||[],SU=su.data||[],ME=med.data||[];
+ const op=B.filter(x=>x.is_operational&&x.status!=='closed').length,occ=B.filter(x=>E.some(y=>y.bed_id===x.id)).length;
+ const idx=op?Math.round(occ/op*100):0;
+ const alerts=EV.filter(x=>['high','critical'].includes(x.priority)).length+SU.filter(x=>['high','critical'].includes(x.priority)).length;
+ box.innerHTML='<div class="grid2"><div class="kpi"><b>🛏️ Ocupación</b><strong>'+occ+'/'+op+'</strong><small>Índice '+idx+'%</small></div><div class="kpi"><b>🚨 Alertas</b><strong>'+alerts+'</strong><small>Eventos + apoyos prioritarios</small></div><div class="kpi"><b>📢 Apoyos</b><strong>'+SU.length+'</strong><small>Pendientes</small></div><div class="kpi"><b>💊 Medicamentos</b><strong>'+ME.filter(x=>!x.available).length+'</strong><small>No disponibles</small></div></div>'+
+ '<div style="margin-top:10px"><b>Actividad reciente</b><br>'+EV.slice(0,5).map(x=>'• 🚨 '+esc(x.title)+' <small>'+esc(x.priority)+'</small>').join('<br>')+
+ (SU.length?'<br>'+SU.slice(0,3).map(x=>'• 📢 '+esc(x.message)).join('<br>'):'')+'</div>';
+}
 
 /* ===== FIN v7 BACKEND RUNTIME ===== */
 
