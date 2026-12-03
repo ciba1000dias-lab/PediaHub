@@ -186,3 +186,37 @@ $$;
 drop trigger if exists beds_audit_change on public.beds;
 create trigger beds_audit_change after update on public.beds
 for each row execute procedure public.audit_bed_change();
+
+
+-- Lectura y actualización controlada de medicamentos.
+-- La guardia puede informar disponibilidad; solo jefe/admin puede modificar catálogo.
+create policy medications_insert_admin on public.medications for insert to authenticated
+  with check (public.my_role() in ('jefe','admin'));
+create policy medications_delete_admin on public.medications for delete to authenticated
+  using (public.my_role() in ('jefe','admin'));
+
+-- Cerrar solicitudes: jefe/admin, o el propio solicitante cuando corresponda.
+create policy support_self_update on public.support_requests for update to authenticated
+  using (created_by=auth.uid())
+  with check (created_by=auth.uid());
+
+-- El catálogo de áreas/camas no se modifica desde la app de guardia.
+create policy areas_write_admin on public.areas for all to authenticated
+  using (public.my_role() in ('jefe','admin'))
+  with check (public.my_role() in ('jefe','admin'));
+
+-- Registro de auditoría de cambios de medicamentos.
+create or replace function public.audit_medication_change()
+returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  if old.available is distinct from new.available or old.quantity_text is distinct from new.quantity_text then
+    insert into public.audit_logs(actor_id,action,entity,entity_id,details)
+    values(coalesce(new.updated_by,auth.uid()),'medication_update','medication',new.id::text,
+      jsonb_build_object('available',new.available,'quantity_text',new.quantity_text,'name',new.name));
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists medications_audit_change on public.medications;
+create trigger medications_audit_change after update on public.medications
+for each row execute procedure public.audit_medication_change();
