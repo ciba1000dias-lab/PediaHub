@@ -248,3 +248,32 @@ drop policy if exists profiles_update_admin on public.profiles;
 create policy profiles_update_admin on public.profiles for update to authenticated
   using (public.my_role() in ('jefe','admin'))
   with check (public.my_role() in ('jefe','admin'));
+
+
+create table if not exists public.alert_destinations (
+  id uuid primary key default gen_random_uuid(),
+  channel text not null check (channel in ('email','whatsapp')),
+  destination text not null,
+  label text,
+  enabled boolean not null default true,
+  levels text[] not null default array['collapse','crisis']::text[],
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  created_by uuid references auth.users(id)
+);
+alter table public.alert_destinations enable row level security;
+create policy alert_destinations_select_jefe on public.alert_destinations for select to authenticated using (public.my_role() in ('jefe','admin'));
+create policy alert_destinations_insert_jefe on public.alert_destinations for insert to authenticated with check (public.my_role() in ('jefe','admin'));
+create policy alert_destinations_update_jefe on public.alert_destinations for update to authenticated using (public.my_role() in ('jefe','admin')) with check (public.my_role() in ('jefe','admin'));
+create policy alert_destinations_delete_jefe on public.alert_destinations for delete to authenticated using (public.my_role() in ('jefe','admin'));
+
+create table if not exists public.alert_events (
+  id uuid primary key default gen_random_uuid(),
+  area_id uuid references public.areas(id),
+  level text not null check (level in ('watch','collapse','crisis')),
+  message text not null,
+  sent_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.alert_events enable row level security;
+create policy alert_events_select_jefe on public.alert_events for select to authenticated using (public.my_role() in ('jefe','admin'));
