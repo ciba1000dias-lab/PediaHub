@@ -3751,7 +3751,13 @@ function hpjrmApplyRoleUI(){
 
 
 /* ===== v7 CENSUS INTELLIGENCE ===== */
-async function v7RenderCensusIntelligence(){
+async function v7CensusForecast(occupied,operational,admissions,discharges){
+ const net=(Number(admissions)||0)-(Number(discharges)||0);
+ const projected=Math.max(0,occupied+net);
+ return {projected,projectedPct:operational?Math.round(projected/operational*100):0,net};
+}
+
+function v7RenderCensusIntelligence(){
  const box=$('v7CensusBody');if(!box)return;
  const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client,u=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user;
  if(!sb||!u){box.innerHTML='<div class="muted">🔐 Inicia sesión para ver el censo inteligente.</div>';return;}
