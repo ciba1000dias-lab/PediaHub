@@ -589,6 +589,9 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
 <div id="v7AuthPanel" class="card" style="margin-top:12px">
 <div class="section-title">🔐 Acceso seguro · PEDIATRÍA HPJRM</div>
 <div id="v7AuthBox"></div>
+</div><div id="v7AlertStatusPanel" class="card" style="margin-top:12px">
+<div class="section-title">🚨 Estado de alertas del servicio</div>
+<div id="v7AlertStatusBody" class="muted">Calculando...</div>
 </div><div id="v7AlertDestPanel" class="card" style="margin-top:12px">
 <div class="section-title">📣 Alertas automáticas · destinatarios</div>
 <div id="v7AlertDestBody" class="muted">Cargando...</div>
@@ -3482,6 +3485,7 @@ function ceChart(){let h=ceData.history.slice(-10);document.getElementById('ce_c
     if(typeof v7RenderCommandCenter==='function'){v7RenderCommandCenter();v7SubscribeCommandRealtime();}
     if(typeof v7RenderCensusIntelligence==='function')v7RenderCensusIntelligence();
     if(typeof v7RenderAlertDestinations==='function')v7RenderAlertDestinations();
+    if(typeof v7RenderAlertStatus==='function')v7RenderAlertStatus();
     if(window.HPJRM_REMOTE.user) await hpjrmSyncBeds();
   }
   async function signIn(email,password){
@@ -3803,6 +3807,30 @@ async function v7RenderAlertDestinations(){
 async function v7SaveAlertDestination(){
  const channel=$('v7AlertChannel').value,d=($('v7AlertDest').value||'').trim(),label=($('v7AlertLabel').value||'').trim();if(!d)return;
  try{await v7AddAlertDestination(channel,d,label,['watch','collapse','crisis']);toast('Destinatario guardado','ok');v7RenderAlertDestinations()}catch(e){toast(e.message||'No se pudo guardar','err')}
+}
+
+
+/* ===== v7 ALERT ENGINE ===== */
+function v7PressureLevel(pct){
+ if(pct>=90)return 'crisis';
+ if(pct>=80)return 'collapse';
+ if(pct>=70)return 'watch';
+ return 'normal';
+}
+function v7PressureLabel(level){
+ return level==='crisis'?'🔴 CRISIS':level==='collapse'?'🟠 COLAPSADO':level==='watch'?'🟡 EN VÍAS DE COLAPSO':'🟢 ESTABLE';
+}
+async function v7EvaluateAreaAlerts(){
+ const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client,u=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user;
+ if(!sb||!u)return [];
+ const [{data:beds},{data:enc}]=await Promise.all([
+  sb.from('beds').select('id,area_id,status,is_operational,areas(name)'),
+  sb.from('encounters').select('bed_id').eq('status','active')
+ ]);
+ const B=beds||[],E=enc||[],by={};
+ B.forEach(b=>{const k=b.area_id;if(!by[k])by[k]={area_id:k,name:b.areas?.name||'Área',op:0,occ:0};if(b.is_operational&&b.status!=='closed')by[k].op++;if(E.some(e=>e.bed_id===b.id))by[k].occ++;});
+ const results=Object.values(by).map(x=>{const pct=x.op?Math.round(x.occ/x.op*100):0;return {...x,pct,level:v7PressureLevel(pct),label:v7PressureLabel(v7PressureLevel(pct))};}).filter(x=>x.level!=='normal');
+ return results;
 }
 
 /* ===== FIN v7 BACKEND RUNTIME ===== */
