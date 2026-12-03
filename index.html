@@ -3486,6 +3486,7 @@ function ceChart(){let h=ceData.history.slice(-10);document.getElementById('ce_c
     if(typeof v7RenderCensusIntelligence==='function')v7RenderCensusIntelligence();
     if(typeof v7RenderAlertDestinations==='function')v7RenderAlertDestinations();
     if(typeof v7RenderAlertStatus==='function')v7RenderAlertStatus();
+    if(typeof v7StartAlertEngine==='function')v7StartAlertEngine();
     if(window.HPJRM_REMOTE.user) await hpjrmSyncBeds();
   }
   async function signIn(email,password){
@@ -3831,6 +3832,31 @@ async function v7EvaluateAreaAlerts(){
  B.forEach(b=>{const k=b.area_id;if(!by[k])by[k]={area_id:k,name:b.areas?.name||'Área',op:0,occ:0};if(b.is_operational&&b.status!=='closed')by[k].op++;if(E.some(e=>e.bed_id===b.id))by[k].occ++;});
  const results=Object.values(by).map(x=>{const pct=x.op?Math.round(x.occ/x.op*100):0;return {...x,pct,level:v7PressureLevel(pct),label:v7PressureLabel(v7PressureLevel(pct))};}).filter(x=>x.level!=='normal');
  return results;
+}
+
+
+/* ===== v7 ALERT DELIVERY QUEUE / ANTI-SPAM ===== */
+async function v7ProcessAlertTransitions(){
+ const sb=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.client,u=window.HPJRM_REMOTE&&window.HPJRM_REMOTE.user;
+ if(!sb||!u)return;
+ const areas=await v7EvaluateAreaAlerts();
+ const now=Date.now(), key='hpjrm_v7_alert_state';
+ let state={}; try{state=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
+ for(const a of areas){
+   const prev=state[a.area_id]?.level||'normal';
+   if(prev===a.level)continue;
+   const msg='PEDIATRÍA HPJRM · '+a.name+' · '+a.label+' ('+a.pct+'% de ocupación).';
+   await sb.from('alert_events').insert({area_id:a.area_id,level:a.level,message:msg,sent_at:new Date().toISOString()});
+   state[a.area_id]={level:a.level,pct:a.pct,at:now};
+ }
+ Object.keys(state).forEach(id=>{if(!areas.some(a=>a.area_id===id))state[id]={level:'normal',pct:0,at:now};});
+ localStorage.setItem(key,JSON.stringify(state));
+ if(typeof v7RenderAlertStatus==='function')v7RenderAlertStatus();
+}
+function v7StartAlertEngine(){
+ if(window._hpjrmAlertTimer)return;
+ window._hpjrmAlertTimer=setInterval(()=>{v7ProcessAlertTransitions().catch(()=>{});},60000);
+ v7ProcessAlertTransitions().catch(()=>{});
 }
 
 /* ===== FIN v7 BACKEND RUNTIME ===== */
