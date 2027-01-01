@@ -1,7 +1,7 @@
 {
-  "name": "HPJRM Hub 5.0",
-  "short_name": "HPJRM Hub",
-  "description": "Herramienta privada de gestión del Servicio de Pediatría del HPJRM.",
+  "name": "PediaHub · HPJRM",
+  "short_name": "PediaHub",
+  "description": "Herramienta local de gestión del Servicio de Pediatría del Hospital Pediátrico Docente José Ramón Martínez Álvarez.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -11,10 +11,16 @@
   "lang": "es",
   "icons": [
     {
-      "src": "./logo-hpjrm-original.jpg",
-      "sizes": "312x262",
-      "type": "image/jpeg",
+      "src": "./app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "./app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
