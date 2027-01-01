@@ -1317,12 +1317,13 @@ function generarCodigoUnico(fnac,frev,ini){
   return base+'-'+i;
 }
 function generarNumeroActa(fecha, tipo='ACTA'){
-  const d = fecha ? new Date(fecha+'T00:00:00') : new Date();
-  const yy=String(d.getFullYear());
+  const fechaBase=String(fecha||new Date().toISOString().slice(0,10));
+  const periodo=fechaBase.slice(0,7);
   const pref=String(tipo||'ACTA').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
   const registros=Array.isArray(state.actasPAMI)?state.actasPAMI:[];
-  const usados=registros.filter(x=>String(x.numero||'').startsWith(pref+'-'+yy+'-')).length;
-  return `${pref}-${yy}-${String(usados+1).padStart(4,'0')}`;
+  const usados=registros.filter(x=>String(x.fecha||'').slice(0,7)===periodo &&
+    String(x.numero||'').startsWith(pref+'/')).length;
+  return `${pref}/${periodo}-${String(usados+1).padStart(2,'0')}`;
 }
 function calcularEdadTexto(fnac, ref){
   if(!fnac) return '—';
