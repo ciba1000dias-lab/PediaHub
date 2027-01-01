@@ -512,9 +512,11 @@ body{padding:0!important}
 #view-memoria .mp-home-hero p{margin:0;color:#d6e7ef;max-width:560px}
 #view-memoria .mp-home-hero .hp-eyebrow{color:#a9d8d4}
 .mp-hero-mark{width:86px;height:86px;flex:0 0 86px;border:1px solid #ffffff55;border-radius:25px;display:grid;place-items:center;font-size:25px;font-weight:800;color:#fff;background:#ffffff12;transform:rotate(5deg)}
-.mp-privacy{display:flex;align-items:center;gap:13px;padding:14px 16px;border:1px solid var(--border);background:var(--card);border-radius:15px;margin-bottom:24px}
-.mp-privacy-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#e6f2f1;color:#176b6a;font-size:22px;flex:0 0 40px}
-.mp-privacy p{margin:3px 0 0;color:var(--txt2);font-size:.88em;line-height:1.5}.mp-privacy .pill{margin-left:auto;white-space:nowrap}
+.mp-privacy{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--border);background:var(--g100);border-radius:11px;margin:18px 2px 10px;opacity:.78}
+.mp-privacy-icon{width:25px;height:25px;display:grid;place-items:center;border-radius:7px;background:transparent;color:var(--txt2);font-size:16px;flex:0 0 25px}
+.mp-privacy strong{font-size:.78em;font-weight:650;color:var(--txt2)}
+.mp-privacy p{margin:2px 0 0;color:var(--txt2);font-size:.74em;line-height:1.4}.mp-privacy .pill{margin-left:auto;white-space:nowrap;font-size:.7em;padding:4px 7px}
+@media(max-width:600px){.mp-privacy{align-items:flex-start;gap:7px;padding:8px 9px}.mp-privacy .pill{margin-left:0;align-self:center}.mp-privacy{flex-wrap:wrap}.mp-privacy>div{flex:1;min-width:180px}}
 .mp-section-heading{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:8px 2px 13px}.mp-section-heading h2{margin:3px 0 0;font-size:21px}
 .mp-range{font-size:.78em;font-weight:700;color:var(--txt2);background:var(--g100);padding:7px 10px;border-radius:9px;white-space:nowrap}
 .mp-module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
@@ -959,7 +961,7 @@ body{padding:0!important}
     <div><span class="hp-eyebrow">REGISTRO CLÍNICO LONGITUDINAL · HPJRM</span><h1>PediaRegistro</h1><p>Información clínica organizada, consultable y protegida en este dispositivo.</p></div>
     <div class="mp-hero-mark" aria-hidden="true">PR</div>
   </div>
-  <div class="mp-privacy"><span class="mp-privacy-icon">⌑</span><div><strong>Privacidad local</strong><p>Los registros se guardan en IndexedDB en este dispositivo. No se transmiten a servidores. Mantén protegido el equipo y conserva respaldos seguros.</p></div><span id="mpDbStatus" class="pill">Comprobando base local…</span></div>
+  
   <div class="mp-section-heading"><div><span class="hp-eyebrow">ÁREAS DE TRABAJO</span><h2>¿Qué necesitas consultar?</h2></div><span class="mp-range">29 días a 18 años</span></div>
   <div class="mp-module-grid">
     <button class="mp-module-card mp-tone-blue" onclick="navigateTo('mp-pacientes')"><span class="mp-module-icon">♙</span><span class="mp-module-kicker">REGISTRO Y BÚSQUEDA</span><strong>Pacientes</strong><small>Localizar, registrar y actualizar pacientes.</small><span class="mp-module-arrow">Abrir sección →</span></button>
@@ -967,6 +969,7 @@ body{padding:0!important}
     <button class="mp-module-card mp-tone-violet" onclick="navigateTo('mp-hospitalizaciones')"><span class="mp-module-icon">⌂</span><span class="mp-module-kicker">EPISODIOS ASISTENCIALES</span><strong>Hospitalizaciones</strong><small>Ingresos, diagnósticos, evolución y complicaciones.</small><span class="mp-module-arrow">Abrir sección →</span></button>
     <button class="mp-module-card mp-tone-amber" onclick="navigateTo('mp-respaldos')"><span class="mp-module-icon">⇧</span><span class="mp-module-kicker">SEGURIDAD DE LA INFORMACIÓN</span><strong>Respaldos clínicos</strong><small>Exportar o restaurar registros de forma independiente.</small><span class="mp-module-arrow">Abrir sección →</span></button>
   </div>
+  <div class="mp-privacy mp-privacy-subtle"><span class="mp-privacy-icon" aria-hidden="true">⌑</span><div><strong>Privacidad local</strong><p>Los registros se guardan en IndexedDB en este dispositivo y no se transmiten a servidores. Mantén protegido el equipo y conserva respaldos seguros.</p></div><span id="mpDbStatus" class="pill">Comprobando base local…</span></div>
   <div class="mp-home-foot"><span>HPJRM · PediaRegistro</span><span>Uso profesional · Datos locales</span></div>
 </section>
 
