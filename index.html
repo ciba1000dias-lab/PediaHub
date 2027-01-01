@@ -2206,9 +2206,12 @@ function renderFlotante(f,i){
 }
 function eqSet(e,rol,val){
   state.guardiasConfig=state.guardiasConfig||{};
-  state.guardiasConfig.equipos=state.guardiasConfig.equipos||{1:{},2:{},3:{},4:{}};
+  state.guardiasConfig.equipos=state.guardiasConfig.equipos||{};
+  state.guardiasConfig.equipos[e]=state.guardiasConfig.equipos[e]||{};
   state.guardiasConfig.equipos[e][rol]=val.split(',').map(x=>x.trim()).filter(Boolean);
   guardarDatos();
+  /* Mantener sincronizado el calendario visible con los cambios del equipo. */
+  renderCalendarioGuardias();
 }
 function agregarFlotante(){ state.guardiasConfig=state.guardiasConfig||{}; state.guardiasConfig.flotantes=state.guardiasConfig.flotantes||[]; state.guardiasConfig.flotantes.push({}); guardarDatos(); renderEquiposForm(); }
 function eliminarFlotante(i){ state.guardiasConfig.flotantes.splice(i,1); guardarDatos(); renderEquiposForm(); }
