@@ -11,10 +11,10 @@
   "lang": "es",
   "icons": [
     {
-      "src": "./logo-hpjrm.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "./logo-hpjrm-original.jpg",
+      "sizes": "312x262",
+      "type": "image/jpeg",
+      "purpose": "any"
     }
   ]
 }
