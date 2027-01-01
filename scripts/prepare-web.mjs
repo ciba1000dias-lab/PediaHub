@@ -26,12 +26,12 @@ for (const file of ['index.html', 'manifest.json', 'sw.js', 'logo-hpjrm-original
 const logo = fileURLToPath(new URL('../logo-hpjrm-original.jpg', import.meta.url));
 const background = { r: 11, g: 61, b: 145, alpha: 1 };
 for (const size of [192, 512]) {
-  await sharp(logo).resize(size, size, { fit: 'contain', background }).png()
+  await sharp(logo,{failOn:'none'}).resize(size, size, { fit: 'contain', background }).png()
     .toFile(fileURLToPath(new URL(`../www/app-icon-${size}.png`, import.meta.url)));
 }
-await sharp(logo).resize(1024, 1024, { fit: 'contain', background }).png()
+await sharp(logo,{failOn:'none'}).resize(1024, 1024, { fit: 'contain', background }).png()
   .toFile(fileURLToPath(new URL('../assets/icon-only.png', import.meta.url)));
-await sharp(logo).resize(2732, 2732, { fit: 'contain', background }).png()
+await sharp(logo,{failOn:'none'}).resize(2732, 2732, { fit: 'contain', background }).png()
   .toFile(fileURLToPath(new URL('../assets/splash.png', import.meta.url)));
 
 await build({
