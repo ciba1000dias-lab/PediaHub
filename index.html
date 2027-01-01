@@ -214,16 +214,6 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
   .print-table tr{break-inside:avoid;page-break-inside:avoid}
   .print-firma,.print-footer{break-inside:avoid-page;page-break-inside:avoid}
 }
-
-.print-signature-table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:8px;font-size:8.5pt}
-.print-signature-table th,.print-signature-table td{border:1px solid #7f8b93;padding:6px 7px;vertical-align:middle}
-.print-signature-table th{background:#e9eef2;color:#173c53;text-align:center;font-weight:700}
-.print-signature-table .sig-name{width:31%;font-weight:600}
-.print-signature-table .sig-rp{width:18%;text-align:center}
-.print-signature-table .sig-sign{width:29%;height:54px}
-.print-signature-table .sig-stamp{width:22%;height:54px}
-.print-signature-table .sig-role{display:block;font-size:7pt;font-weight:400;color:#46535b;margin-top:2px}
-@media print{.print-signature-table tr{break-inside:avoid;page-break-inside:avoid}}
 .print-doc{font-family:Arial,Helvetica,sans-serif;color:#171717;line-height:1.42;font-size:9.2pt;background:#fff}
 .print-header{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:14px;border-bottom:2px solid #183d55;padding:0 0 11px;margin-bottom:13px}
 .print-header .seal{width:68px;height:68px;object-fit:contain}
@@ -2188,7 +2178,833 @@ function generarInformePDF(r){
       <div class="print-mini"><b>Fundamentación:</b> ${esc(c.fundamentacion||'—')}</div>
       <div class="print-mini"><b>Recomendaciones:</b> ${esc(c.recomendaciones||'—')}</div>
     </div>
-    <div class="print-footer"><h4>FIRMAS</h4>${renderTablaFirmas(acta.firmantes)}<div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
+    <div class="print-footer">
+      <div class="print-firma">
+        <div class="f"><div class="line"></div>${esc(c.revisor||'Dr. Rodney Jáuregui Alonso')}<br><span style="font-size:7.5pt">${esc(c.cargo||'Especialista de 1er Grado en Pediatría. Jefe del Servicio de Pediatría')}</span></div>
+      </div>
+      <div style="margin-top:10px">Dado en ${esc(state.config.ciudad||'Guanajay')}, a ${fmtD(g.frevision)}</div>
+    </div>
+    <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
+  </div>`;
+  $('printArea').innerHTML = html;
+  navigateTo('impresion');
+  setTimeout(()=>window.print(),350);
+}
+
+function renderHistorial(){
+  const q=($('histBuscar').value||'').toLowerCase();
+  const d1=$('histDesde').value, d2=$('histHasta').value;
+  const medSel=$('histMedico');
+  const medicoActual=medSel?.value||'';
+  const medicos=[...new Set(state.revisiones.map(r=>(r.general?.medicoAsistencia||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  if(medSel){
+    medSel.innerHTML='<option value="">Todos los médicos</option>'+medicos.map(m=>'<option value="'+esc(m)+'">'+esc(m)+'</option>').join('');
+    medSel.value=medicos.includes(medicoActual)?medicoActual:'';
+  }
+  let list=[...state.revisiones];
+  if(q) list=list.filter(r=>(r.general?.nombre||'').toLowerCase().includes(q)||(r.general?.hc||'').toLowerCase().includes(q)||(r.codigo||'').toLowerCase().includes(q)||(r.general?.medicoAsistencia||'').toLowerCase().includes(q));
+  if(d1) list=list.filter(r=>(r.general?.frevision||'')>=d1);
+  if(d2) list=list.filter(r=>(r.general?.frevision||'')<=d2);
+  if(medSel?.value) list=list.filter(r=>(r.general?.medicoAsistencia||'').trim()===medSel.value);
+  list.sort((a,b)=>(b.general?.frevision||'').localeCompare(a.general?.frevision||''));
+  $('histResumen').textContent='Registros encontrados: '+list.length+' · Médicos de asistencia registrados: '+medicos.length;
+  $('histLista').innerHTML = list.length? list.map(r=>{
+    const g=r.general||{}, c=r.calificacion||{};
+    return `<div class="card" style="border-top-color:${c.final==='Bien'?'var(--verde)':c.final==='Regular'?'var(--amarillo)':'var(--rojo)'}">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div style="flex:1;min-width:0">
+          <b>${esc(g.nombre||'—')}</b>
+          <div style="font-size:.82em;color:var(--g500)">HC ${esc(g.hc||'—')} · Código ${esc(r.codigo||'—')}</div>
+          <div style="font-size:.82em;color:var(--g500)">Médico de asistencia: <b>${esc(g.medicoAsistencia||'No consignado')}</b></div>
+          <div style="font-size:.82em;color:var(--g500)">Revisión: ${fmtD(g.frevision)} · ${esc(c.final||'—')}</div>
+        </div>
+        <div class="btn-group" style="flex-shrink:0">
+          <button class="btn sm cyan" onclick="verInforme('${r.id}')">📄</button>
+          <button class="btn sm rojo" onclick="eliminarRevision('${r.id}')">🗑️</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('') : '<div class="alert">No hay auditorías que coincidan.</div>';
+}
+function histFiltro(t){
+  const hoy=hoyISO();
+  if(t==='hoy'){ $('histDesde').value=hoy; $('histHasta').value=hoy; }
+  else if(t==='7d'){ const d=new Date(); d.setDate(d.getDate()-7); $('histDesde').value=d.toISOString().slice(0,10); $('histHasta').value=hoy; }
+  else if(t==='mes'){ const d=new Date(); d.setDate(1); $('histDesde').value=d.toISOString().slice(0,10); $('histHasta').value=hoy; }
+  else { $('histDesde').value=''; $('histHasta').value=''; }
+  renderHistorial();
+}
+function verInforme(id){ const r=state.revisiones.find(x=>x.id===id); if(r) generarInformePDF(r); }
+function eliminarRevision(id){
+  confirmar('¿Eliminar esta auditoría del historial?', ()=>{
+    state.revisiones=state.revisiones.filter(x=>x.id!==id); guardarDatos(); renderHistorial(); toast('Eliminada','ok');
+  });
+}
+function borrarHistorial(){
+  confirmar('¿Borrar TODAS las auditorías? Esta acción no se puede deshacer.', ()=>{
+    state.revisiones=[]; guardarDatos(); renderHistorial(); toast('Historial borrado','ok');
+  });
+}
+
+function renderGuardias(){
+  if(!$('g_inicio').value){ const d=new Date(); $('g_inicio').value=d.toISOString().slice(0,10); }
+  if(!$('g_fin').value){ const d=new Date(); d.setDate(d.getDate()+7); $('g_fin').value=d.toISOString().slice(0,10); }
+  renderEquiposForm();
+  renderCalendarioGuardias();
+}
+function renderEquiposForm(){
+  const cfg=state.guardiasConfig||{};
+  const equipos=cfg.equipos||{1:{},2:{},3:{},4:{}};
+  let html=`<div class="card morado"><h3>👥 Equipos</h3>`;
+  [1,2,3,4].forEach(e=>{
+    html+=`<div style="border:1px solid var(--border);border-radius:10px;padding:8px;margin-bottom:8px">
+      <b>${EMOJI_EQUIPO[e]} Equipo ${e}</b>`;
+    ROLES_EQUIPO.forEach(rol=>{
+      const val=(equipos[e]?.[rol.k]||[]).join(', ');
+      html+=`<div class="field" style="margin:6px 0"><label style="font-size:.78em">${rol.ico} ${rol.lbl} <span style="opacity:.6">(separar por coma)</span></label>
+        <input value="${esc(val)}" onchange="eqSet(${e},'${rol.k}',this.value)" list="personalList"></div>`;
+    });
+    html+=`</div>`;
+  });
+  html+=`</div>`;
+  const flot=cfg.flotantes||[];
+  html+=`<div class="card morado"><h3>🚶 Médicos flotantes</h3>
+    <div id="g_flotantesWrap">${flot.map((f,i)=>renderFlotante(f,i)).join('')}</div>
+    <div class="btn-group">
+      <button class="btn cyan" onclick="agregarFlotante()">➕ Añadir flotante</button>
+      <button class="btn verde" onclick="abrirSelectorPersonal('flotante')">👥 Desde personal</button>
+    </div>
+  </div>`;
+  $('g_equiposWrap').innerHTML = html + `<datalist id="personalList">${state.personal.map(p=>`<option value="${esc(p.nombre)}">`).join('')}</datalist>`;
+}
+function renderFlotante(f,i){
+  return `<div style="border:1px solid var(--border);border-radius:10px;padding:8px;margin-bottom:6px;background:var(--g50)">
+    <div class="field" style="margin:0 0 4px"><label style="font-size:.78em">Nombre</label><input value="${esc(f.nombre||'')}" onchange="flSet(${i},'nombre',this.value)" list="personalList"></div>
+    <div class="grid2">
+      <div class="field" style="margin:0"><label style="font-size:.78em">RP</label><input value="${esc(f.rp||'')}" onchange="flSet(${i},'rp',this.value)"></div>
+      <div class="field" style="margin:0"><label style="font-size:.78em">Nivel</label><input value="${esc(f.nivel||'')}" onchange="flSet(${i},'nivel',this.value)"></div>
+    </div>
+    <div class="grid2" style="margin-top:4px">
+      <div class="field" style="margin:0"><label style="font-size:.78em">Equipo que acompaña</label><select onchange="flSet(${i},'equipo',this.value)">
+        <option value="">—</option>${[1,2,3,4].map(e=>`<option value="${e}" ${f.equipo==String(e)?'selected':''}>${EMOJI_EQUIPO[e]} Eq ${e}</option>`).join('')}
+      </select></div>
+      <div class="field" style="margin:0"><label style="font-size:.78em">Frecuencia</label><select onchange="flSet(${i},'frecuencia',this.value)">
+        <option value="">—</option><option value="4" ${f.frecuencia==='4'?'selected':''}>Cada 4 días</option><option value="8" ${f.frecuencia==='8'?'selected':''}>Cada 8 días</option><option value="dias" ${f.frecuencia==='dias'?'selected':''}>Días específicos</option>
+      </select></div>
+    </div>
+    ${f.frecuencia==='dias'?`<div class="field" style="margin:4px 0 0"><label style="font-size:.78em">Días (ej: 1,3,5 = L,M,X)</label><input value="${esc(f.dias||'')}" onchange="flSet(${i},'dias',this.value)"></div>`:''}
+    <button class="btn sm rojo" style="margin-top:6px" onclick="eliminarFlotante(${i})">🗑️</button>
+  </div>`;
+}
+function eqSet(e,rol,val){
+  state.guardiasConfig=state.guardiasConfig||{};
+  state.guardiasConfig.equipos=state.guardiasConfig.equipos||{};
+  state.guardiasConfig.equipos[e]=state.guardiasConfig.equipos[e]||{};
+  state.guardiasConfig.equipos[e][rol]=val.split(',').map(x=>x.trim()).filter(Boolean);
+  guardarDatos();
+  /* Mantener sincronizado el calendario visible con los cambios del equipo. */
+  renderCalendarioGuardias();
+}
+function agregarFlotante(){ state.guardiasConfig=state.guardiasConfig||{}; state.guardiasConfig.flotantes=state.guardiasConfig.flotantes||[]; state.guardiasConfig.flotantes.push({}); guardarDatos(); renderEquiposForm(); }
+function eliminarFlotante(i){ state.guardiasConfig.flotantes.splice(i,1); guardarDatos(); renderEquiposForm(); }
+function flSet(i,k,v){ state.guardiasConfig.flotantes[i][k]=v; guardarDatos(); renderEquiposForm(); }
+
+function renderCalendarioGuardias(){
+  const wrap=$('g_calendarioWrap');
+  const ini=$('g_inicio').value, fin=$('g_fin').value;
+  if(!ini||!fin){ wrap.innerHTML=''; return; }
+  const cfg=state.guardiasConfig||{}; const equipos=cfg.equipos||{};
+  const apertura=parseInt($('g_apertura').value||'1');
+  const d1=new Date(ini+'T00:00:00'), d2=new Date(fin+'T00:00:00');
+  if(d2<d1){ wrap.innerHTML='<div class="alert rojo">Fecha fin anterior a inicio.</div>'; return; }
+  const dias=[];
+  let idx=0;
+  for(let d=new Date(d1); d<=d2; d.setDate(d.getDate()+1)){
+    const eq=((apertura-1+idx)%4)+1;
+    dias.push({fecha:new Date(d), eq});
+    idx++;
+  }
+  let html=`<div class="card cyan"><h3>📅 Calendario de guardias</h3>
+    <table><tr><th>Día</th><th>Fecha</th><th>Equipo</th><th>Roles</th></tr>
+    ${dias.map(d=>{
+      const roles=(equipos[d.eq]||{});
+      const rs=ROLES_EQUIPO.map(r=>(roles[r.k]||[]).length?`${r.ico} ${(roles[r.k]||[]).join(', ')}`:'').filter(Boolean).join('<br>');
+      return `<tr><td>${d.fecha.toLocaleDateString('es-ES',{weekday:'short'})}</td><td>${fmtD(d.fecha.toISOString().slice(0,10))}</td><td style="font-size:1.3em">${EMOJI_EQUIPO[d.eq]}</td><td style="font-size:.82em">${rs||'—'}</td></tr>`;
+    }).join('')}
+    </table>
+    <div class="btn-group" style="margin-top:10px">
+      <button class="btn verde" onclick="generarMensajeWhatsApp()">📱 Mensaje WhatsApp</button>
+      <button class="btn cyan" onclick="imprimirGuardias()">🖨️ PDF</button>
+    </div>
+    <div id="g_msgWrap"></div>
+  </div>`;
+  wrap.innerHTML = html;
+}
+function generarMensajeWhatsApp(){
+  const ini=$('g_inicio').value, fin=$('g_fin').value;
+  const cfg=state.guardiasConfig||{}; const equipos=cfg.equipos||{};
+  const apertura=parseInt($('g_apertura').value||'1');
+  const d1=new Date(ini+'T00:00:00'), d2=new Date(fin+'T00:00:00');
+  const dias=[]; let idx=0;
+  for(let d=new Date(d1); d<=d2; d.setDate(d.getDate()+1)){
+    const eq=((apertura-1+idx)%4)+1;
+    dias.push({fecha:new Date(d), eq});
+    idx++;
+  }
+  let msg = `🏥 SERVICIO DE PEDIATRÍA 👶\n🇨🇺 HPJRM - Guanajay\n\n`;
+  msg += `📅 Periodo: ${fmtD(ini)} al ${fmtD(fin)}\n\n`;
+  msg += `═══ EQUIPOS ═══\n`;
+  [1,2,3,4].forEach(e=>{
+    msg += `\n${EMOJI_EQUIPO[e]} EQUIPO ${e}\n`;
+    ROLES_EQUIPO.forEach(r=>{
+      const v=(equipos[e]||{})[r.k]||[];
+      if(v.length) msg += `${r.ico} ${r.lbl}: ${v.join(', ')}\n`;
+    });
+  });
+  msg += `\n═══ CALENDARIO ═══\n`;
+  dias.forEach(d=>{
+    msg += `\n📆 ${d.fecha.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}\n`;
+    msg += `${EMOJI_EQUIPO[d.eq]} Equipo ${d.eq}\n`;
+  });
+  msg += `\n📌 Recordatorios:\n`;
+  msg += `• Puntualidad en la entrega de guardia\n`;
+  msg += `• Revisar historias clínicas al ingreso\n`;
+  msg += `• Reportar incidencias al jefe de guardia\n`;
+  msg += `\nGuardianes de la Salud de los niños Artemiseños 🧒💙`;
+  $('g_msgWrap').innerHTML = `<div class="alert"><strong>Mensaje generado</strong><textarea id="g_msgText" style="min-height:240px;margin-top:6px">${esc(msg)}</textarea>
+    <div class="btn-group"><button class="btn verde" onclick="copiarTexto('g_msgText')">📋 Copiar</button>
+    <button class="btn cyan" onclick="abrirCompartir('guardias', document.getElementById('g_msgText').value)">📤 Compartir</button></div></div>`;
+}
+function copiarTexto(id){ const el=$(id); if(!el) return; navigator.clipboard?.writeText(el.value).then(()=>toast('Copiado','ok')).catch(()=>{el.select();document.execCommand('copy');toast('Copiado','ok')}); }
+function imprimirGuardias(){
+  const ini=$('g_inicio').value, fin=$('g_fin').value;
+  const cfg=state.guardiasConfig||{}; const equipos=cfg.equipos||{};
+  const apertura=parseInt($('g_apertura').value||'1');
+  const d1=new Date(ini+'T00:00:00'), d2=new Date(fin+'T00:00:00');
+  const dias=[]; let idx=0;
+  for(let d=new Date(d1); d<=d2; d.setDate(d.getDate()+1)){
+    const eq=((apertura-1+idx)%4)+1; dias.push({fecha:new Date(d), eq}); idx++;
+  }
+  const html=`<div class="print-doc">
+    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez Álvarez')}</div>
+    <div class="h2">Servicio de Pediatría · Distribución de guardias</div>
+    <div class="code">Periodo: ${fmtD(ini)} al ${fmtD(fin)}</div></div>
+    <div class="print-section"><h4>EQUIPOS</h4>
+    <table class="print-table"><tr><th>Rol</th><th>🔴 Eq 1</th><th>🟡 Eq 2</th><th>🔵 Eq 3</th><th>🟣 Eq 4</th></tr>
+    ${ROLES_EQUIPO.map(r=>`<tr><td>${r.ico} ${r.lbl}</td>${[1,2,3,4].map(e=>`<td>${esc(((equipos[e]||{})[r.k]||[]).join(', ')||'—')}</td>`).join('')}</tr>`).join('')}
+    </table></div>
+    <div class="print-section"><h4>CALENDARIO</h4>
+    <table class="print-table"><tr><th>Día</th><th>Fecha</th><th>Equipo</th></tr>
+    ${dias.map(d=>`<tr><td>${d.fecha.toLocaleDateString('es-ES',{weekday:'long'})}</td><td>${fmtD(d.fecha.toISOString().slice(0,10))}</td><td>${EMOJI_EQUIPO[d.eq]} Equipo ${d.eq}</td></tr>`).join('')}
+    </table></div>
+    <div class="print-footer">Dado en ${esc(state.config.ciudad||'Guanajay')}, a ${fmtD(ini)}</div>
+    <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
+  </div>`;
+  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
+}
+
+function renderPersonal(){
+  const q=($('persBuscar').value||'').toLowerCase();
+  let list=[...state.personal];
+  if(q) list=list.filter(p=>(p.nombre||'').toLowerCase().includes(q)||(p.rp||'').toLowerCase().includes(q));
+  list.sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
+  $('persLista').innerHTML = list.length? list.map(p=>`
+    <div class="mini-item">
+      <div class="ico">${p.equipo?EMOJI_EQUIPO[p.equipo]:'👤'}</div>
+      <div class="body"><div class="t">${esc(p.nombre)}</div><div class="s">${esc(p.nivel||'—')}${p.rp?' · RP '+esc(p.rp):''}</div></div>
+      <button class="btn sm cyan" onclick="editarPersonal('${p.id}')">✏️</button>
+      <button class="btn sm rojo" onclick="eliminarPersonal('${p.id}')">🗑️</button>
+    </div>`).join('') : '<div class="alert">No hay personal registrado.</div>';
+}
+function abrirModalPersonal(){ $('persModalTitulo').textContent='Añadir personal'; $('pers_editId').value=''; $('pers_nombre').value=''; $('pers_rp').value=''; abrirModal('modalPersonalInd'); }
+function editarPersonal(id){
+  const p=state.personal.find(x=>x.id===id); if(!p) return;
+  $('persModalTitulo').textContent='Editar personal'; $('pers_editId').value=id;
+  $('pers_nombre').value=p.nombre||''; $('pers_rp').value=p.rp||''; $('pers_nivel').value=p.nivel||'Especialista en Pediatría'; $('pers_equipo').value=p.equipo||'';
+  abrirModal('modalPersonalInd');
+}
+function guardarPersonal(){
+  const id=$('pers_editId').value; const nombre=$('pers_nombre').value.trim();
+  if(!nombre){ toast('Nombre requerido','err'); return; }
+  const data={nombre, rp:$('pers_rp').value.trim(), nivel:$('pers_nivel').value, equipo:$('pers_equipo').value};
+  if(id){ Object.assign(state.personal.find(x=>x.id===id), data); }
+  else state.personal.push({id:uuid(),...data});
+  guardarClave(KEYS.personal, state.personal);
+  cerrarModal('modalPersonalInd'); renderPersonal(); toast('Personal guardado','ok');
+}
+function eliminarPersonal(id){ confirmar('¿Eliminar este miembro del personal?', ()=>{ state.personal=state.personal.filter(x=>x.id!==id); guardarClave(KEYS.personal,state.personal); renderPersonal(); toast('Eliminado','ok'); }); }
+function importarPersonalDesdeEquipos(){
+  const cfg=state.guardiasConfig||{}; const equipos=cfg.equipos||{};
+  let added=0;
+  const norm=s=>s.trim().toLowerCase();
+  const existentes=new Set(state.personal.map(p=>norm(p.nombre)));
+  [1,2,3,4].forEach(e=>{
+    ROLES_EQUIPO.forEach(r=>{
+      (equipos[e]?.[r.k]||[]).forEach(n=>{
+        const nombre=n.trim(); if(!nombre||existentes.has(norm(nombre))) return;
+        state.personal.push({id:uuid(), nombre, rp:'', nivel:'Especialista en Pediatría', equipo:String(e)});
+        existentes.add(norm(nombre)); added++;
+      });
+    });
+  });
+  guardarClave(KEYS.personal, state.personal); renderPersonal();
+  toast(added?`${added} importados`:'Sin nuevos','ok');
+}
+function borrarPersonalTodo(){ confirmar('¿Borrar TODO el personal?', ()=>{ state.personal=[]; guardarClave(KEYS.personal,state.personal); renderPersonal(); toast('Borrado','ok'); }); }
+
+function abrirSelectorPersonal(destino){
+  state.personalModalDestino=destino;
+  state.personalModalSeleccion=new Set();
+  const target=$(destino);
+  if(target && target.value){
+    target.value.split(',').map(x=>x.trim()).filter(Boolean).forEach(n=>state.personalModalSeleccion.add(n));
+  }
+  $('mpBuscar').value='';
+  renderMPLista();
+  abrirModal('modalPersonal');
+}
+function renderMPLista(){
+  const q=($('mpBuscar').value||'').toLowerCase();
+  let list=[...state.personal];
+  if(q) list=list.filter(p=>(p.nombre||'').toLowerCase().includes(q));
+  list.sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
+  $('mpLista').innerHTML = list.length? list.map(p=>`
+    <label class="mini-item" style="cursor:pointer">
+      <input type="checkbox" ${state.personalModalSeleccion.has(p.nombre)?'checked':''} onchange="mpToggleIdx('${p.id}',this.checked)">
+      <div class="body"><div class="t">${esc(p.nombre)}</div><div class="s">${esc(p.nivel||'')}</div></div>
+    </label>`).join('') : '<div class="alert">No hay personal. Añádalo primero en la sección Personal.</div>';
+  $('mpContador').textContent = state.personalModalSeleccion.size+' selec.';
+}
+function mpToggleIdx(id,on){
+  const p=state.personal.find(x=>x.id===id); if(!p) return;
+  if(on) state.personalModalSeleccion.add(p.nombre); else state.personalModalSeleccion.delete(p.nombre);
+  $('mpContador').textContent=state.personalModalSeleccion.size+' selec.';
+}
+function mpTodos(){ state.personal.forEach(p=>state.personalModalSeleccion.add(p.nombre)); renderMPLista(); }
+function mpNinguno(){ state.personalModalSeleccion.clear(); renderMPLista(); }
+function mpAceptar(){
+  const nombres=[...state.personalModalSeleccion];
+  const destino=state.personalModalDestino;
+  if(destino==='flotante'){
+    state.guardiasConfig=state.guardiasConfig||{}; state.guardiasConfig.flotantes=state.guardiasConfig.flotantes||[];
+    nombres.forEach(n=>state.guardiasConfig.flotantes.push({nombre:n, equipo:'', frecuencia:'', dias:''}));
+    guardarDatos(); renderEquiposForm();
+  } else if(destino){
+    const el=$(destino);
+    if(el){ el.value=nombres.join(', '); if(el.onchange){ try{ el.onchange(); }catch(e){} } }
+  }
+  cerrarModal('modalPersonal');
+  toast(`${nombres.length} seleccionados`,'ok');
+}
+
+function renderPAMI(){
+  const tot=state.pami.length;
+  let m1=0,m3=0,m6=0;
+  state.pami.forEach(l=>{ const e=calcularEdadMeses(l.fNac); if(e<1)m1++; if(e<3)m3++; if(e<6)m6++; });
+  $('pamiStats').innerHTML = `
+    <div class="stat-box"><div class="n">${tot}</div><div class="l">Total</div></div>
+    <div class="stat-box"><div class="n">${m1}</div><div class="l">&lt;1 mes</div></div>
+    <div class="stat-box"><div class="n">${m3}</div><div class="l">&lt;3 meses</div></div>
+    <div class="stat-box"><div class="n">${m6}</div><div class="l">&lt;6 meses</div></div>`;
+  const q=($('pamiBuscar').value||'').toLowerCase();
+  const d1=$('pamiDesde').value, d2=$('pamiHasta').value;
+  let list=[...state.pami];
+  if(q) list=list.filter(l=>(l.nombre||'').toLowerCase().includes(q)||(l.hc||'').toLowerCase().includes(q));
+  if(d1) list=list.filter(l=>(l.fIngreso||'')>=d1);
+  if(d2) list=list.filter(l=>(l.fIngreso||'')<=d2);
+  const grupos={};
+  list.forEach(l=>{ const k=l.fIngreso||'sin-fecha'; (grupos[k]=grupos[k]||[]).push(l); });
+  const fechas=Object.keys(grupos).sort((a,b)=>b.localeCompare(a));
+  $('pamiLista').innerHTML = fechas.length? fechas.map(f=>`
+    <div class="grupo-fecha">📅 ${f==='sin-fecha'?'Sin fecha':fmtD(f)} <span class="badge">${grupos[f].length}</span></div>
+    ${grupos[f].map(l=>renderLineaLactante(l)).join('')}
+  `).join('') : '<div class="alert">No hay lactantes registrados.</div>';
+}
+function renderLineaLactante(l){
+  const edad=calcularEdadTexto(l.fNac);
+  const ub=(l.sala||l.cama)?`${esc(l.sala||'—')} · Cama ${esc(l.cama||'—')}`:'Sin asignar';
+  return `<div class="linea" id="lac-${l.id}">
+    <div class="linea-head" onclick="this.parentElement.classList.toggle('open')">
+      <span class="arr">▶</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600;font-size:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l.nombre)}</div>
+        <div style="font-size:.75em;color:var(--g500)">HC ${esc(l.hc||'—')} · ${esc(edad)} · ${ub}</div>
+      </div>
+      <button class="btn sm cyan" onclick="event.stopPropagation();editarLactante('${l.id}')">✏️</button>
+      <button class="btn sm rojo" onclick="event.stopPropagation();eliminarLactante('${l.id}')">🗑️</button>
+    </div>
+    <div class="linea-body">
+      <div class="r"><div class="k">Nacimiento:</div><div>${fmtD(l.fNac)}</div></div>
+      <div class="r"><div class="k">Edad:</div><div>${esc(edad)}</div></div>
+      <div class="r"><div class="k">Ingreso:</div><div>${fmtD(l.fIngreso)}</div></div>
+      <div class="r"><div class="k">Municipio:</div><div>${esc(l.municipio||'—')}</div></div>
+      <div class="r"><div class="k">Dirección:</div><div>${esc(l.dir||'—')}</div></div>
+      <div class="r"><div class="k">Ubicación:</div><div>${ub}</div></div>
+      <div class="r"><div class="k">Dx ingreso:</div><div>${esc(l.dx||'—')}</div></div>
+      ${l.varDx==='si'?`<div class="r"><div class="k">Nuevo dx:</div><div>${esc(l.nuevoDx||'—')}</div></div>`:''}
+      <div class="r"><div class="k">Observaciones:</div><div>${esc(l.obs||'—')}</div></div>
+    </div>
+  </div>`;
+}
+function pamiFiltro(t){
+  const hoy=hoyISO();
+  if(t==='hoy'){ $('pamiDesde').value=hoy; $('pamiHasta').value=hoy; }
+  else if(t==='7d'){ const d=new Date(); d.setDate(d.getDate()-7); $('pamiDesde').value=d.toISOString().slice(0,10); $('pamiHasta').value=hoy; }
+  else if(t==='mes'){ const d=new Date(); d.setDate(1); $('pamiDesde').value=d.toISOString().slice(0,10); $('pamiHasta').value=hoy; }
+  else { $('pamiDesde').value=''; $('pamiHasta').value=''; }
+  renderPAMI();
+}
+function abrirModalLactante(){
+  const titulo=$('lacModalTitulo'); if(titulo) titulo.textContent='Nuevo lactante';
+  ['lac_editId','lac_nombre','lac_hc','lac_fnac','lac_edad','lac_fing','lac_dir','lac_dx','lac_nuevoDx','lac_obs'].forEach(id=>{ const el=$(id); if(el) el.value=''; });
+  const fing=$('lac_fing'); if(fing) fing.value=hoyISO();
+  document.querySelectorAll('#lac_chipsVarDx .chip').forEach(c=>{ c.classList.remove('sel'); });
+  const nf=$('lac_nuevoDxField'); if(nf) nf.style.display='none';
+  const ms=$('lac_municipio');
+  if(ms){
+    ms.innerHTML='<option value="">—</option>';
+    MUNICIPIOS_ARTEMISA.forEach(m=>ms.add(new Option(m,m)));
+  }
+  const ss=$('lac_sala');
+  if(ss){
+    ss.innerHTML='<option value="">Sin asignar</option>';
+    Object.keys(SALAS).forEach(s=>ss.add(new Option(s,s)));
+  }
+  const cc=$('lac_cama'); if(cc) cc.innerHTML='<option value="">—</option>';
+  abrirModal('modalLactante');
+}
+function lacCalcHC(){ const v=$('lac_fnac').value; const el=$('lac_hc'); if(el) el.value=v?fechaAAMMDD(v):''; }
+function lacCalcEdad(){ const el=$('lac_edad'); if(el) el.value=calcularEdadTexto($('lac_fnac').value); }
+function lacVarDx(val,btn){
+  document.querySelectorAll('#lac_chipsVarDx .chip').forEach(c=>c.classList.remove('sel'));
+  btn.classList.add('sel');
+  const nf=$('lac_nuevoDxField');
+  if(nf) nf.style.display = val==='si'?'block':'none';
+}
+function lacCargarCamas(){
+  const s=$('lac_sala').value; const c=$('lac_cama'); if(!c) return;
+  c.innerHTML='<option value="">—</option>';
+  if(s&&SALAS[s]) for(let i=SALAS[s].min;i<=SALAS[s].max;i++) c.add(new Option(i,i));
+}
+function guardarLactante(){
+  const id=$('lac_editId').value;
+  const nombre=$('lac_nombre').value.trim();
+  const fnac=$('lac_fnac').value, fing=$('lac_fing').value, dx=$('lac_dx').value.trim();
+  if(!nombre||!fnac||!fing||!dx){ toast('Complete los campos obligatorios','err'); return; }
+  const chipSel=document.querySelector('#lac_chipsVarDx .chip.sel');
+  const varDx=chipSel?.dataset.val||'no';
+  const data={
+    nombre, hc:$('lac_hc').value||generarNHC(fnac), fNac:fnac, fIngreso:fing,
+    dir:$('lac_dir').value.trim(), municipio:$('lac_municipio').value,
+    dx, varDx, nuevoDx:$('lac_nuevoDx').value.trim(),
+    sala:$('lac_sala').value, cama:$('lac_cama').value, obs:$('lac_obs').value.trim()
+  };
+  if(id){ Object.assign(state.pami.find(x=>x.id===id), data); }
+  else state.pami.push({id:uuid(),...data, creado:nowISO()});
+  guardarClave(KEYS.pami, state.pami);
+  cerrarModal('modalLactante'); renderPAMI(); toast('Lactante guardado','ok');
+}
+function editarLactante(id){
+  const l=state.pami.find(x=>x.id===id); if(!l) return;
+  abrirModalLactante();
+  $('lacModalTitulo').textContent='Editar lactante';
+  $('lac_editId').value=id; $('lac_nombre').value=l.nombre||''; $('lac_hc').value=l.hc||'';
+  $('lac_fnac').value=l.fNac||''; $('lac_edad').value=calcularEdadTexto(l.fNac);
+  $('lac_fing').value=l.fIngreso||''; $('lac_dir').value=l.dir||'';
+  $('lac_municipio').value=l.municipio||''; $('lac_dx').value=l.dx||'';
+  $('lac_nuevoDx').value=l.nuevoDx||''; $('lac_obs').value=l.obs||'';
+  $('lac_sala').value=l.sala||''; lacCargarCamas(); $('lac_cama').value=l.cama||'';
+  if(l.varDx==='si'){
+    document.querySelectorAll('#lac_chipsVarDx .chip').forEach(c=>{ if(c.dataset.val==='si') c.classList.add('sel'); });
+    $('lac_nuevoDxField').style.display='block';
+  } else {
+    document.querySelectorAll('#lac_chipsVarDx .chip').forEach(c=>{ if(c.dataset.val==='no') c.classList.add('sel'); });
+  }
+}
+function eliminarLactante(id){ confirmar('¿Eliminar este lactante?', ()=>{ state.pami=state.pami.filter(x=>x.id!==id); guardarClave(KEYS.pami,state.pami); renderPAMI(); toast('Eliminado','ok'); }); }
+function exportarPamiCSV(){
+  const rows=[['Nombre','HC','Nacimiento','Edad','Ingreso','Municipio','Dirección','Sala','Cama','Dx ingreso','Var Dx','Nuevo Dx','Observaciones']];
+  state.pami.forEach(l=>rows.push([l.nombre,l.hc,l.fNac,calcularEdadTexto(l.fNac),l.fIngreso,l.municipio,l.dir,l.sala,l.cama,l.dx,l.varDx,l.nuevoDx,l.obs]));
+  descargarCSV(rows,'pami_lactantes.csv');
+}
+function descargarCSV(rows, nombre){
+  const csv=rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nombre; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast('CSV descargado','ok');
+}
+function initPamiActa(){
+  const hoy=hoyISO(); const d=new Date(); d.setDate(d.getDate()-7);
+  if(!$('pa_desde').value) $('pa_desde').value=d.toISOString().slice(0,10);
+  if(!$('pa_hasta').value) $('pa_hasta').value=hoy;
+  if(!$('pa_fecha').value) $('pa_fecha').value=hoy;
+}
+function prepararTablasImpresion(root=document.getElementById('printArea')){
+  if(!root)return;
+  root.querySelectorAll('table.print-table').forEach(table=>{
+    let head=table.querySelector(':scope > thead');
+    let body=table.querySelector(':scope > tbody');
+    if(!head){
+      const first=table.querySelector(':scope > tr, :scope > tbody > tr');
+      if(first&&first.querySelector('th')){
+        head=document.createElement('thead');
+        head.appendChild(first);
+        table.insertBefore(head,table.firstChild);
+      }
+    }
+    if(!body){
+      body=document.createElement('tbody');
+      [...table.children].filter(el=>el.tagName==='TR').forEach(row=>body.appendChild(row));
+      table.appendChild(body);
+    }
+  });
+}
+
+function generarActaPAMI(){
+  const d1=$('pa_desde').value, d2=$('pa_hasta').value, fecha=$('pa_fecha').value;
+  if(!d1||!d2||!fecha||d1>d2){toast('Revise las fechas del acta y del período','err');return;}
+  const list=state.pami.filter(l=>(l.fIngreso||'')>=d1 && (l.fIngreso||'')<=d2);
+  const porMun={};
+  list.forEach(l=>{ const m=l.municipio||'Sin municipio'; porMun[m]=(porMun[m]||0)+1; });
+  const numero=generarNumeroActa(fecha,'PAMI',state.actasPAMI);
+  const preside=$('pa_preside').value.trim(), secretario=$('pa_secretario').value.trim(), responsable=$('pa_responsable').value.trim();
+  const registro={id:'pami-acta-'+Date.now(),numero,fecha,desde:d1,hasta:d2,lugar:$('pa_lugar').value,
+    hora:$('pa_hora').value,preside,secretario,responsable,creado:new Date().toISOString()};
+  state.actasPAMI.push(registro); guardarDatos();
+  const firma=(nombre,cargo)=>`<div class="f"><div class="line"></div><b>${esc(nombre||'')}</b><br><span>${esc(cargo)}</span></div>`;
+  const html=`<div class="print-doc">
+    <div class="print-header print-header-real-logo">
+      <div class="seal"><img src="./logo-hpjrm-original.jpg" alt="Emblema institucional"></div>
+      <div class="institution"><div class="h1">Hospital Pediátrico Docente José Ramón Martínez Álvarez</div>
+      <div class="h2">Guanajay · Artemisa · Cuba</div>
+      <div class="h2">Servicio de Pediatría</div>
+      <div class="report-title">ACTA SEMANAL DE PAMI</div>
+      <div class="code">${esc(numero)} · Período: ${fmtD(d1)} al ${fmtD(d2)} · Corte: ${esc($('pa_hora').value)}</div></div>
+    </div>
+    <div class="print-section"><h4>ANÁLISIS ESTADÍSTICO</h4>
+      <div class="print-mini"><b>Total de lactantes:</b> ${list.length}</div>
+      <div class="print-mini"><b>Menores de 1 mes:</b> ${list.filter(l=>calcularEdadMeses(l.fNac)<1).length} · <b>Menores de 3 meses:</b> ${list.filter(l=>calcularEdadMeses(l.fNac)<3).length} · <b>Menores de 6 meses:</b> ${list.filter(l=>calcularEdadMeses(l.fNac)<6).length}</div>
+      <div class="print-mini"><b>Distribución por municipio:</b> ${Object.entries(porMun).map(([k,v])=>`${esc(k)}: ${v}`).join(' · ')||'—'}</div>
+    </div>
+    <div class="print-section"><h4>LISTADO DE LACTANTES</h4>
+      <table class="print-table"><tr><th>Nombre</th><th>HC</th><th>Edad</th><th>Ingreso</th><th>Municipio</th><th>Diagnóstico</th><th>Ubicación</th></tr>
+      ${list.map(l=>`<tr><td>${esc(l.nombre)}</td><td>${esc(l.hc)}</td><td>${esc(calcularEdadTexto(l.fNac))}</td><td>${fmtD(l.fIngreso)}</td><td>${esc(l.municipio||'—')}</td><td>${esc(l.dx)}</td><td>${esc(l.sala||'—')}/${esc(l.cama||'—')}</td></tr>`).join('')||'<tr><td colspan="7">Sin lactantes en el período</td></tr>'}
+      </table>
+    </div>
+    <div class="print-section"><h4>RESPONSABLES Y VALIDACIÓN</h4>
+      <div class="print-firma">${firma(preside,'Preside la reunión')}${firma(secretario,'Secretario/a del acta')}${firma(responsable,'Responsable del seguimiento')}</div>
+      <div style="margin-top:14px">Dado en ${esc($('pa_lugar').value)}, a ${fmtD(fecha)}.</div>
+    </div>
+    <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
+  </div>`;
+  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
+}
+
+function tabMedicamento(t){
+  state.tabMedicamento=t;
+  document.querySelectorAll('#medTabs .tab').forEach(b=>b.classList.toggle('active', b.dataset.tab===t));
+  renderMedicamentos();
+}
+function renderMedicamentos(){
+  const cat=state.tabMedicamento;
+  const q=($('medBuscar').value||'').toLowerCase();
+  const fe=$('medFiltroEstado').value;
+  let list=state.medicamentos.filter(m=>(m.categoria||'general')===cat);
+  if(q) list=list.filter(m=>(m.nombre||'').toLowerCase().includes(q));
+  if(fe) list=list.filter(m=>m.estado===fe);
+  list.sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
+  const all=state.medicamentos.filter(m=>(m.categoria||'general')===cat);
+  $('medStats').innerHTML=`
+    <div class="stat-box"><div class="n">${all.length}</div><div class="l">Total</div></div>
+    <div class="stat-box"><div class="n" style="color:var(--verde)">${all.filter(m=>m.estado==='adecuada').length}</div><div class="l">Adecuada</div></div>
+    <div class="stat-box"><div class="n" style="color:var(--amarillo)">${all.filter(m=>m.estado==='alerta').length}</div><div class="l">Alerta</div></div>
+    <div class="stat-box"><div class="n" style="color:var(--rojo)">${all.filter(m=>m.estado==='critica').length}</div><div class="l">Crítica</div></div>
+    <div class="stat-box"><div class="n" style="color:var(--g500)">${all.filter(m=>m.estado==='cero').length}</div><div class="l">Cero</div></div>`;
+  const colores={adecuada:'var(--verde)',alerta:'var(--amarillo)',critica:'var(--rojo)',cero:'var(--g500)'};
+  $('medLista').innerHTML = list.length? list.map(m=>`
+    <div class="card" style="border-top-color:${colores[m.estado]||'var(--g500)'};border-left:6px solid ${colores[m.estado]||'var(--g500)'};padding:10px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div style="flex:1;min-width:0">
+          <b>${esc(m.nombre)}</b>
+          <div style="font-size:.8em;color:var(--g500)">${esc(m.presentacion||'—')} · ${esc(m.concentracion||'—')} · Cant: ${esc(m.cantidad||0)}</div>
+          ${m.obs?`<div style="font-size:.8em;color:var(--g500)">${esc(m.obs)}</div>`:''}
+        </div>
+        <div style="flex-shrink:0">
+          <div style="font-size:.75em;text-align:right;color:${colores[m.estado]}">${{adecuada:'✅ Adecuada',alerta:'⚠️ Alerta',critica:'🔴 Crítica',cero:'⚫ Cero'}[m.estado]||''}</div>
+          <div class="btn-group" style="margin-top:4px">
+            <button class="btn sm cyan" onclick="editarMedicamento('${m.id}')">✏️</button>
+            <button class="btn sm rojo" onclick="eliminarMedicamento('${m.id}')">🗑️</button>
+          </div>
+        </div>
+      </div>
+    </div>`).join('') : '<div class="alert">No hay medicamentos en esta categoría. Añada el primero con el botón de arriba.</div>';
+}
+function abrirModalMedicamento(){
+  $('medModalTitulo').textContent='Añadir medicamento';
+  ['med_editId','med_nombre','med_concentracion','med_obs'].forEach(id=>$(id).value='');
+  $('med_presentacion').value=''; $('med_categoria').value=state.tabMedicamento||'general';
+  $('med_cantidad').value='0'; $('med_estado').value='adecuada';
+  abrirModal('modalMedicamento');
+}
+function editarMedicamento(id){
+  const m=state.medicamentos.find(x=>x.id===id); if(!m) return;
+  abrirModalMedicamento();
+  $('medModalTitulo').textContent='Editar medicamento';
+  $('med_editId').value=id; $('med_nombre').value=m.nombre||''; $('med_presentacion').value=m.presentacion||'';
+  $('med_categoria').value=m.categoria||'general'; $('med_concentracion').value=m.concentracion||'';
+  $('med_cantidad').value=m.cantidad||0; $('med_estado').value=m.estado||'adecuada'; $('med_obs').value=m.obs||'';
+}
+function guardarMedicamento(){
+  const id=$('med_editId').value; const nombre=$('med_nombre').value.trim();
+  if(!nombre){ toast('Nombre requerido','err'); return; }
+  const data={nombre, presentacion:$('med_presentacion').value, categoria:$('med_categoria').value,
+    concentracion:$('med_concentracion').value.trim(), cantidad:parseInt($('med_cantidad').value||'0'),
+    estado:$('med_estado').value, obs:$('med_obs').value.trim()};
+  if(id) Object.assign(state.medicamentos.find(x=>x.id===id), data);
+  else state.medicamentos.push({id:uuid(),...data, creado:nowISO()});
+  guardarClave(KEYS.medicamentos, state.medicamentos);
+  cerrarModal('modalMedicamento'); renderMedicamentos(); toast('Medicamento guardado','ok');
+}
+function eliminarMedicamento(id){ confirmar('¿Eliminar este medicamento?', ()=>{ state.medicamentos=state.medicamentos.filter(x=>x.id!==id); guardarClave(KEYS.medicamentos,state.medicamentos); renderMedicamentos(); toast('Eliminado','ok'); }); }
+function exportarMedicamentosCSV(){
+  const rows=[['Categoría','Nombre','Presentación','Concentración','Cantidad','Estado','Observaciones']];
+  state.medicamentos.forEach(m=>rows.push([m.categoria,m.nombre,m.presentacion,m.concentracion,m.cantidad,m.estado,m.obs]));
+  descargarCSV(rows,'medicamentos.csv');
+}
+
+function renderFugas(){
+  const d1=$('fuga_desde').value, d2=$('fuga_hasta').value;
+  let list=[...state.fugas];
+  if(d1) list=list.filter(f=>(f.fecha||'').slice(0,10)>=d1);
+  if(d2) list=list.filter(f=>(f.fecha||'').slice(0,10)<=d2);
+  list.sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  const tot=list.length;
+  const masc=list.filter(f=>f.genero==='Masculino').length;
+  const fem=list.filter(f=>f.genero==='Femenino').length;
+  const edades=list.map(f=>parseFloat(f.edad)).filter(n=>!isNaN(n));
+  const prom=edades.length?(edades.reduce((a,b)=>a+b,0)/edades.length).toFixed(1):'—';
+  $('fugaStats').innerHTML=`
+    <div class="stat-box"><div class="n">${tot}</div><div class="l">Total</div></div>
+    <div class="stat-box"><div class="n">${masc}</div><div class="l">Masculino</div></div>
+    <div class="stat-box"><div class="n">${fem}</div><div class="l">Femenino</div></div>
+    <div class="stat-box"><div class="n">${prom}</div><div class="l">Edad prom.</div></div>`;
+  $('fugaLista').innerHTML = list.length? list.map(f=>`
+    <div class="card rojo" style="padding:10px">
+      <div style="display:flex;justify-content:space-between;gap:8px">
+        <div style="flex:1;min-width:0">
+          <b>${esc(f.nombre)}</b>
+          <div style="font-size:.8em;color:var(--g500)">HC ${esc(f.hc)} · ${esc(f.edad)} · ${esc(f.genero||'—')} · ${esc(f.piel||'—')}</div>
+          <div style="font-size:.8em;color:var(--g500)">Dx: ${esc(f.dx)}</div>
+          <div style="font-size:.8em;color:var(--g500)">📅 ${fmtDT(f.fecha)} · 📍 ${esc(f.dir||'—')}</div>
+          ${f.cond?`<div style="font-size:.8em;margin-top:4px"><b>Condiciones:</b> ${esc(f.cond)}</div>`:''}
+        </div>
+        <div class="btn-group" style="flex-shrink:0">
+          <button class="btn sm cyan" onclick="editarFuga('${f.id}')">✏️</button>
+          <button class="btn sm rojo" onclick="eliminarFuga('${f.id}')">🗑️</button>
+        </div>
+      </div>
+    </div>`).join('') : '<div class="alert">No hay fugas registradas en el período.</div>';
+}
+function abrirModalFuga(){
+  $('fugaModalTitulo').textContent='Registrar fuga';
+  ['fuga_editId','fuga_nombre','fuga_hc','fuga_edad','fuga_dir','fuga_dx','fuga_fecha','fuga_cond'].forEach(id=>$(id).value='');
+  $('fuga_genero').value=''; $('fuga_piel').value='';
+  abrirModal('modalFuga');
+}
+function editarFuga(id){
+  const f=state.fugas.find(x=>x.id===id); if(!f) return;
+  abrirModalFuga(); $('fugaModalTitulo').textContent='Editar fuga';
+  $('fuga_editId').value=id; $('fuga_nombre').value=f.nombre||''; $('fuga_hc').value=f.hc||'';
+  $('fuga_edad').value=f.edad||''; $('fuga_genero').value=f.genero||''; $('fuga_piel').value=f.piel||'';
+  $('fuga_dir').value=f.dir||''; $('fuga_dx').value=f.dx||''; $('fuga_fecha').value=f.fecha||''; $('fuga_cond').value=f.cond||'';
+}
+function guardarFuga(){
+  const id=$('fuga_editId').value; const nombre=$('fuga_nombre').value.trim();
+  const hc=$('fuga_hc').value.trim(), edad=$('fuga_edad').value.trim(), dir=$('fuga_dir').value.trim();
+  const dx=$('fuga_dx').value.trim(), fecha=$('fuga_fecha').value, cond=$('fuga_cond').value.trim();
+  if(!nombre||!hc||!edad||!dir||!dx||!fecha||!cond){ toast('Complete los campos obligatorios','err'); return; }
+  const data={nombre,hc,edad,genero:$('fuga_genero').value,piel:$('fuga_piel').value,dir,dx,fecha,cond};
+  if(id) Object.assign(state.fugas.find(x=>x.id===id),data);
+  else state.fugas.push({id:uuid(),...data, creado:nowISO()});
+  guardarClave(KEYS.fugas,state.fugas);
+  cerrarModal('modalFuga'); renderFugas(); toast('Fuga guardada','ok');
+}
+function eliminarFuga(id){ confirmar('¿Eliminar este registro de fuga?', ()=>{ state.fugas=state.fugas.filter(x=>x.id!==id); guardarClave(KEYS.fugas,state.fugas); renderFugas(); toast('Eliminado','ok'); }); }
+function exportarFugasCSV(){
+  const rows=[['Nombre','HC','Edad','Género','Color piel','Dirección','Diagnóstico','Fecha','Condiciones']];
+  state.fugas.forEach(f=>rows.push([f.nombre,f.hc,f.edad,f.genero,f.piel,f.dir,f.dx,f.fecha,f.cond]));
+  descargarCSV(rows,'fugas.csv');
+}
+function generarReporteFugas(){
+  const d1=$('fuga_desde').value, d2=$('fuga_hasta').value;
+  let list=[...state.fugas];
+  if(d1) list=list.filter(f=>(f.fecha||'').slice(0,10)>=d1);
+  if(d2) list=list.filter(f=>(f.fecha||'').slice(0,10)<=d2);
+  const dxCount={}; list.forEach(f=>{ const k=(f.dx||'').toLowerCase(); dxCount[k]=(dxCount[k]||0)+1; });
+  const top=Object.entries(dxCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const html=`<div class="print-doc">
+    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez Álvarez')}</div>
+    <div class="h2">Servicio de Pediatría · Reporte de fugas hospitalarias</div>
+    <div class="code">Emitido: ${fmtDT(nowISO())}${d1?` · Período: ${fmtD(d1)} al ${fmtD(d2)}`:''}</div></div>
+    <div class="print-section"><h4>ANÁLISIS ESTADÍSTICO</h4>
+      <div class="print-mini"><b>Total de fugas:</b> ${list.length}</div>
+      <div class="print-mini"><b>Por género:</b> Masculino: ${list.filter(f=>f.genero==='Masculino').length} · Femenino: ${list.filter(f=>f.genero==='Femenino').length}</div>
+      <div class="print-mini"><b>Diagnósticos más frecuentes:</b> ${top.map(([k,v])=>`${esc(k)} (${v})`).join(' · ')||'—'}</div>
+    </div>
+    <div class="print-section"><h4>LISTADO COMPLETO</h4>
+      <table class="print-table"><tr><th>Nombre</th><th>HC</th><th>Edad</th><th>Género</th><th>Piel</th><th>Dirección</th><th>Dx</th><th>Fecha</th><th>Condiciones</th></tr>
+      ${list.map(f=>`<tr><td>${esc(f.nombre)}</td><td>${esc(f.hc)}</td><td>${esc(f.edad)}</td><td>${esc(f.genero||'—')}</td><td>${esc(f.piel||'—')}</td><td>${esc(f.dir)}</td><td>${esc(f.dx)}</td><td>${fmtDT(f.fecha)}</td><td>${esc(f.cond)}</td></tr>`).join('')||'<tr><td colspan="9">Sin registros</td></tr>'}
+      </table>
+    </div>
+    <div class="print-footer">
+      <div class="print-firma"><div class="f"><div class="line"></div>${esc(state.config.jefe||'Dr. Rodney Jáuregui Alonso')}<br><span style="font-size:7.5pt">${esc(state.config.cargo||'Jefe del Servicio de Pediatría')}</span></div></div>
+      <div style="margin-top:10px">Dado en ${esc(state.config.ciudad||'Guanajay')}, a ${fmtD(hoyISO())}</div>
+    </div>
+    <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
+  </div>`;
+  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
+}
+
+function renderFarmacologia(){
+  const prox=proximaFecha(getSegundoMartes);
+  $('fmProx').textContent = prox? fmtD(prox.toISOString().slice(0,10)) : '—';
+  const html=`<div class="card verde">
+    <h3>📝 Nueva acta / acta en curso</h3>
+    <div class="row">
+      <div class="field"><label>Fecha</label><input type="date" id="fm_fecha" value="${hoyISO()}"></div>
+      <div class="field"><label>Hora</label><input type="time" id="fm_hora" value="08:00"></div>
+    </div>
+    <div class="field"><label>Lugar</label><input id="fm_lugar" value="Sala de reuniones del Servicio de Pediatría"></div>
+    <div class="field"><label>Participantes</label>
+      <textarea id="fm_participantes" placeholder="Separar por coma o seleccionar del personal"></textarea>
+      <button class="btn sm cyan" style="margin-top:4px" onclick="abrirSelectorPersonal('fm_participantes')">👥 Seleccionar</button>
+    </div>
+    <div class="field"><label>Orden del día</label><textarea id="fm_orden"></textarea></div>
+    <div class="field"><label>Cumplimiento de política antimicrobiana</label><textarea id="fm_politica"></textarea></div>
+    <div class="field"><label>Cambios terapéuticos oportunos o no desarrollados</label><textarea id="fm_cambios"></textarea></div>
+    <div class="field"><label>Disponibilidad de medicamentos del cuadro básico</label><textarea id="fm_disponibilidad"></textarea></div>
+    <div class="section-title" style="font-size:.95em">🩺 Casos discutidos (mínimo 10)</div>
+    <div id="fm_casosWrap"></div>
+    <button class="btn cyan block" onclick="fmAgregarCaso()">➕ Añadir caso</button>
+    <div class="section-title" style="font-size:.95em">⚠️ Tarjetas RAM</div>
+    <div id="fm_ramWrap"></div>
+    <button class="btn amarillo block" onclick="fmAgregarRAM()">➕ Añadir RAM</button>
+    <div class="section-title" style="font-size:.95em">📅 Subcomité de Antimicrobianos</div>
+    <div id="fm_subWrap"></div>
+    <button class="btn morado block" onclick="fmAgregarSub()">➕ Añadir sesión</button>
+    <div class="section-title" style="font-size:.95em">📝 Acuerdos y recomendaciones</div>
+    <textarea id="fm_acuerdos" style="min-height:100px"></textarea>
+    <div class="grid2" style="margin-top:8px">
+      <div class="field"><label>Dado en</label><input id="fm_dado" value="Guanajay"></div>
+      <div class="field"><label>Fecha acta</label><input type="date" id="fm_fechaActa" value="${hoyISO()}"></div>
+    </div>
+    <div class="field"><label>Firmantes adicionales</label><input id="fm_firmantes">
+      <button class="btn sm cyan" style="margin-top:4px" onclick="abrirSelectorPersonal('fm_firmantes')">👥 Seleccionar</button>
+    </div>
+    <button class="btn verde block" onclick="generarActaFarmacologia()">📄 Generar acta PDF</button>
+  </div>
+  <div class="section-title">📚 Actas anteriores</div>
+  <div id="fm_hist"></div>`;
+  $('fmContenido').innerHTML=html;
+  state.fmCasoCount=0; state.fmRAMCount=0; state.fmSubcomiteCount=0;
+  renderFmHist();
+}
+function fmAgregarCaso(){
+  state.fmCasoCount++;
+  const i=state.fmCasoCount;
+  const d=document.createElement('div'); d.className='card'; d.style.cssText='background:var(--g50);padding:8px;margin-bottom:6px';
+  d.innerHTML=`<b style="font-size:.85em">Caso ${i}</b>
+    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Paciente / HC</label><input class="fm-c-pac"></div>
+    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Diagnóstico</label><input class="fm-c-dx"></div>
+    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Descripción</label><textarea class="fm-c-desc" style="min-height:50px"></textarea></div>
+    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Análisis</label><textarea class="fm-c-analisis" style="min-height:50px"></textarea></div>
+    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Acuerdo</label><textarea class="fm-c-acuerdo" style="min-height:50px"></textarea></div>
+    <button class="btn sm rojo" onclick="this.parentElement.remove()">🗑️</button>`;
+  $('fm_casosWrap').appendChild(d);
+}
+function fmAgregarRAM(){
+  state.fmRAMCount++;
+  const i=state.fmRAMCount;
+  const d=document.createElement('div'); d.className='card'; d.style.cssText='background:var(--g50);padding:8px;margin-bottom:6px';
+  d.innerHTML=`<b style="font-size:.85em">RAM ${i}</b>
+    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Paciente</label><input class="fm-r-pac"></div>
+    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Medicamento</label><input class="fm-r-med"></div>
+    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Reacción</label><input class="fm-r-react"></div>
+    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Conducta</label><input class="fm-r-cond"></div>
+    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Tarjeta reportada</label><select class="fm-r-tarj"><option>Sí</option><option>No</option></select></div>
+    <button class="btn sm rojo" onclick="this.parentElement.remove()">🗑️</button>`;
+  $('fm_ramWrap').appendChild(d);
+}
+function fmAgregarSub(){
+  state.fmSubcomiteCount++;
+  const i=state.fmSubcomiteCount;
+  const d=document.createElement('div'); d.className='card'; d.style.cssText='background:var(--g50);padding:8px;margin-bottom:6px';
+  d.innerHTML=`<b style="font-size:.85em">Sesión ${i}</b>
+    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Fecha</label><input type="date" class="fm-s-fecha"></div>
+    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Cambios analizados</label><textarea class="fm-s-cambios" style="min-height:50px"></textarea></div>
+    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Resumen</label><textarea class="fm-s-resumen" style="min-height:50px"></textarea></div>
+    <button class="btn sm rojo" onclick="this.parentElement.remove()">🗑️</button>`;
+  $('fm_subWrap').appendChild(d);
+}
+function generarActaFarmacologia(){
+  const casos=[...document.querySelectorAll('#fm_casosWrap > div')].map(d=>({
+    pac:d.querySelector('.fm-c-pac')?.value, dx:d.querySelector('.fm-c-dx')?.value,
+    desc:d.querySelector('.fm-c-desc')?.value, analisis:d.querySelector('.fm-c-analisis')?.value,
+    acuerdo:d.querySelector('.fm-c-acuerdo')?.value
+  }));
+  const rams=[...document.querySelectorAll('#fm_ramWrap > div')].map(d=>({
+    pac:d.querySelector('.fm-r-pac')?.value, med:d.querySelector('.fm-r-med')?.value,
+    react:d.querySelector('.fm-r-react')?.value, cond:d.querySelector('.fm-r-cond')?.value,
+    tarj:d.querySelector('.fm-r-tarj')?.value
+  }));
+  const subs=[...document.querySelectorAll('#fm_subWrap > div')].map(d=>({
+    fecha:d.querySelector('.fm-s-fecha')?.value, cambios:d.querySelector('.fm-s-cambios')?.value,
+    resumen:d.querySelector('.fm-s-resumen')?.value
+  }));
+  const acta={id:uuid(), fecha:$('fm_fecha').value, hora:$('fm_hora').value, lugar:$('fm_lugar').value,
+    participantes:$('fm_participantes').value, orden:$('fm_orden').value, politica:$('fm_politica').value,
+    cambios:$('fm_cambios').value, disponibilidad:$('fm_disponibilidad').value, casos, rams, subs,
+    acuerdos:$('fm_acuerdos').value, dado:$('fm_dado').value, fechaActa:$('fm_fechaActa').value, firmantes:$('fm_firmantes').value};
+  acta.numero=generarNumeroActa(acta.fechaActa,'FARM',state.actasFarmacologia);
+  state.actasFarmacologia.push(acta); guardarDatos();
+  const html=`<div class="print-doc">
+    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez Álvarez')}</div>
+    <div class="h2">Servicio de Pediatría · Comité de Farmacología</div>
+    <div class="code">${acta.numero}</div></div>
+    <div class="print-section"><h4>DATOS GENERALES</h4>
+      <div class="print-mini"><b>Fecha:</b> ${fmtD(acta.fecha)} · <b>Hora:</b> ${esc(acta.hora)} · <b>Lugar:</b> ${esc(acta.lugar)}</div>
+      <div class="print-mini"><b>Participantes:</b> ${esc(acta.participantes||'—')}</div>
+    </div>
+    <div class="print-section"><h4>ORDEN DEL DÍA</h4><div class="print-mini">${esc(acta.orden||'—')}</div></div>
+    <div class="print-section"><h4>DESARROLLO</h4>
+      <div class="print-mini"><b>Política antimicrobiana:</b> ${esc(acta.politica||'—')}</div>
+      <div class="print-mini"><b>Cambios terapéuticos:</b> ${esc(acta.cambios||'—')}</div>
+      <div class="print-mini"><b>Disponibilidad cuadro básico:</b> ${esc(acta.disponibilidad||'—')}</div>
+    </div>
+    <div class="print-section"><h4>CASOS DISCUTIDOS</h4>
+      <table class="print-table"><tr><th>Paciente/HC</th><th>Dx</th><th>Análisis</th><th>Acuerdo</th></tr>
+      ${casos.map(c=>`<tr><td>${esc(c.pac||'—')}</td><td>${esc(c.dx||'—')}</td><td>${esc(c.analisis||c.desc||'—')}</td><td>${esc(c.acuerdo||'—')}</td></tr>`).join('')||'<tr><td colspan="4">—</td></tr>'}
+      </table>
+    </div>
+    <div class="print-section"><h4>RAM</h4>
+      <table class="print-table"><tr><th>Paciente</th><th>Medicamento</th><th>Reacción</th><th>Conducta</th><th>Tarjeta</th></tr>
+      ${rams.map(r=>`<tr><td>${esc(r.pac||'—')}</td><td>${esc(r.med||'—')}</td><td>${esc(r.react||'—')}</td><td>${esc(r.cond||'—')}</td><td>${esc(r.tarj||'—')}</td></tr>`).join('')||'<tr><td colspan="5">—</td></tr>'}
+      </table>
+    </div>
+    <div class="print-section"><h4>SUBCOMITÉ DE ANTIMICROBIANOS</h4>
+      <table class="print-table"><tr><th>Fecha</th><th>Cambios</th><th>Resumen</th></tr>
+      ${subs.map(s=>`<tr><td>${fmtD(s.fecha)}</td><td>${esc(s.cambios||'—')}</td><td>${esc(s.resumen||'—')}</td></tr>`).join('')||'<tr><td colspan="3">—</td></tr>'}
+      </table>
+    </div>
+    <div class="print-section"><h4>ACUERDOS Y RECOMENDACIONES</h4><div class="print-mini">${esc(acta.acuerdos||'—')}</div></div>
+    <div class="print-footer">
+      <div class="print-firma">
+        <div class="f"><div class="line"></div>${esc(state.config.jefe||'Dr. Rodney Jáuregui Alonso')}<br><span style="font-size:7.5pt">${esc(state.config.cargo||'Jefe del Servicio de Pediatría')}</span></div>
+        ${acta.firmantes?`<div class="f"><div class="line"></div>${esc(acta.firmantes)}</div>`:''}
+      </div>
+      <div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div>
+    </div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
@@ -2263,7 +3079,7 @@ function generarActaMorbilidad(){
       inc:g('.mb-inc'),cal:g('.mb-cal'),prec:g('.mb-prec'),plan:g('.mb-plan')};
   });
   const acta={id:uuid(), fecha:$('mb_fecha').value, hora:$('mb_hora').value, participantes:$('mb_participantes').value,
-    casos, conclusiones:$('mb_conclusiones').value, firmantes:obtenerFirmantesActa('mb_firmantes'), dado:$('mb_dado').value, fechaActa:$('mb_fechaActa').value};
+    casos, conclusiones:$('mb_conclusiones').value, firmantes:$('mb_firmantes').value, dado:$('mb_dado').value, fechaActa:$('mb_fechaActa').value};
   acta.numero=generarNumeroActa(acta.fechaActa,'MORB',state.actasMorbilidad);
   state.actasMorbilidad.push(acta); guardarDatos();
   const html=`<div class="print-doc">
@@ -2288,7 +3104,13 @@ function generarActaMorbilidad(){
       </div>`).join('')||'<div class="print-mini">Sin casos registrados</div>'}
     </div>
     <div class="print-section"><h4>CONCLUSIONES</h4><div class="print-mini">${esc(acta.conclusiones||'—')}</div></div>
-    <div class="print-footer"><h4>FIRMAS</h4>${renderTablaFirmas(acta.firmantes)}<div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
+    <div class="print-footer">
+      <div class="print-firma">
+        <div class="f"><div class="line"></div>${esc(state.config.jefe||'Dr. Rodney Jáuregui Alonso')}<br><span style="font-size:7.5pt">${esc(state.config.cargo||'Jefe del Servicio de Pediatría')}</span></div>
+        ${acta.firmantes?`<div class="f"><div class="line"></div>${esc(acta.firmantes)}</div>`:''}
+      </div>
+      <div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div>
+    </div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
@@ -2362,7 +3184,7 @@ function generarActaMortalidad(){
   const tasa=ing>0?((fal/ing)*1000).toFixed(2):'0';
   const acta={id:uuid(), fecha:$('mo_fecha').value, hora:$('mo_hora').value, participantes:$('mo_participantes').value,
     ingresos:ing, fallecidos:fal, tasa, casos, conclusiones:$('mo_conclusiones').value,
-    firmantes:obtenerFirmantesActa('mo_firmantes'), dado:$('mo_dado').value, fechaActa:$('mo_fechaActa').value};
+    firmantes:$('mo_firmantes').value, dado:$('mo_dado').value, fechaActa:$('mo_fechaActa').value};
   acta.numero=generarNumeroActa(acta.fechaActa,'MORT',state.actasMortalidad);
   state.actasMortalidad.push(acta); guardarDatos();
   const html=`<div class="print-doc">
@@ -2389,7 +3211,13 @@ function generarActaMortalidad(){
       </div>`).join('')||'<div class="print-mini">Sin casos</div>'}
     </div>
     <div class="print-section"><h4>CONCLUSIONES</h4><div class="print-mini">${esc(acta.conclusiones||'—')}</div></div>
-    <div class="print-footer"><h4>FIRMAS</h4>${renderTablaFirmas(acta.firmantes)}<div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
+    <div class="print-footer">
+      <div class="print-firma">
+        <div class="f"><div class="line"></div>${esc(state.config.jefe||'Dr. Rodney Jáuregui Alonso')}<br><span style="font-size:7.5pt">${esc(state.config.cargo||'Jefe del Servicio de Pediatría')}</span></div>
+        ${acta.firmantes?`<div class="f"><div class="line"></div>${esc(acta.firmantes)}</div>`:''}
+      </div>
+      <div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div>
+    </div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
@@ -2447,7 +3275,7 @@ function generarActaCasos(){
       preocupа:g('.cp-preocupa'),plan:g('.cp-plan'),resp:g('.cp-resp'),fseg:g('.cp-fseg')};
   });
   const acta={id:uuid(), fecha:$('cp_fecha').value, hora:$('cp_hora').value, participantes:$('cp_participantes').value,
-    casos, firmantes:obtenerFirmantesActa('cp_firmantes'), dado:$('cp_dado').value, fechaActa:$('cp_fechaActa').value};
+    casos, firmantes:$('cp_firmantes').value, dado:$('cp_dado').value, fechaActa:$('cp_fechaActa').value};
   acta.numero=generarNumeroActa(acta.fechaActa,'CAS',state.actasCasos);
   state.actasCasos.push(acta); guardarDatos();
   const html=`<div class="print-doc">
@@ -2467,7 +3295,13 @@ function generarActaCasos(){
         <b>Plan de acción:</b> ${esc(c.plan||'—')} · <b>Responsable:</b> ${esc(c.resp||'—')} · <b>Seguimiento:</b> ${fmtD(c.fseg)}
       </div>`).join('')||'<div class="print-mini">Sin casos</div>'}
     </div>
-    <div class="print-footer"><h4>FIRMAS</h4>${renderTablaFirmas(acta.firmantes)}<div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
+    <div class="print-footer">
+      <div class="print-firma">
+        <div class="f"><div class="line"></div>${esc(state.config.jefe||'Dr. Rodney Jáuregui Alonso')}<br><span style="font-size:7.5pt">${esc(state.config.cargo||'Jefe del Servicio de Pediatría')}</span></div>
+        ${acta.firmantes?`<div class="f"><div class="line"></div>${esc(acta.firmantes)}</div>`:''}
+      </div>
+      <div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div>
+    </div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
@@ -2502,7 +3336,7 @@ function renderCalidad(){
 function generarActaCalidad(){
   const acta={id:uuid(), fecha:$('cal_fecha').value, hora:$('cal_hora').value, participantes:$('cal_participantes').value,
     auditorias:$('cal_auditorias').value, obs:$('cal_obs').value, reco:$('cal_reco').value,
-    firmantes:obtenerFirmantesActa('cal_firmantes'), dado:$('cal_dado').value, fechaActa:$('cal_fechaActa').value};
+    firmantes:$('cal_firmantes').value, dado:$('cal_dado').value, fechaActa:$('cal_fechaActa').value};
   acta.numero=generarNumeroActa(acta.fechaActa,'CAL',state.actasCalidad);
   state.actasCalidad.push(acta); guardarDatos();
   const html=`<div class="print-doc">
@@ -2516,7 +3350,13 @@ function generarActaCalidad(){
     <div class="print-section"><h4>AUDITORÍAS REVISADAS</h4><div class="print-mini">${esc(acta.auditorias||'—')}</div></div>
     <div class="print-section"><h4>OBSERVACIONES</h4><div class="print-mini">${esc(acta.obs||'—')}</div></div>
     <div class="print-section"><h4>RECOMENDACIONES</h4><div class="print-mini">${esc(acta.reco||'—')}</div></div>
-    <div class="print-footer"><h4>FIRMAS</h4>${renderTablaFirmas(acta.firmantes)}<div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
+    <div class="print-footer">
+      <div class="print-firma">
+        <div class="f"><div class="line"></div>${esc(state.config.jefe||'Dr. Rodney Jáuregui Alonso')}<br><span style="font-size:7.5pt">${esc(state.config.cargo||'Jefe del Servicio de Pediatría')}</span></div>
+        ${acta.firmantes?`<div class="f"><div class="line"></div>${esc(acta.firmantes)}</div>`:''}
+      </div>
+      <div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div>
+    </div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
