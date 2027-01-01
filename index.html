@@ -667,6 +667,8 @@ body{padding:0!important}
   <div class="card">
     <h3>📚 Historial de auditorías</h3>
     <div class="field"><input id="histBuscar" placeholder="🔍 Buscar por nombre, HC o código" oninput="renderHistorial()"></div>
+    <div class="field"><label>Filtrar por médico de asistencia</label><select id="histMedico" onchange="renderHistorial()"><option value="">Todos los médicos</option></select></div>
+    <div id="histResumen" class="alert" style="margin:8px 0"></div>
     <div class="row">
       <div class="field"><label>Desde</label><input type="date" id="histDesde" onchange="renderHistorial()"></div>
       <div class="field"><label>Hasta</label><input type="date" id="histHasta" onchange="renderHistorial()"></div>
@@ -1578,6 +1580,8 @@ function _iniciarNuevaAuditoria(){
   };
   state.revisionActualId = state.revisionActual.id;
   state.seccionActual = 1;
+  state.borrador=JSON.parse(JSON.stringify(state.revisionActual));
+  guardarClave(KEYS.borrador,state.borrador);
   navigateTo('auditor');
 }
 
@@ -1592,6 +1596,7 @@ function sincronizarPaso1(){
   r.general = r.general || {};
   const g = r.general;
   if($('f_nombre')) g.nombre = $('f_nombre').value.trim();
+  if($('f_medicoAsistencia')) g.medicoAsistencia = $('f_medicoAsistencia').value.trim();
   if($('f_siglas')) g.siglas = $('f_siglas').value;
   if($('f_fnac')) g.fnac = $('f_fnac').value;
   if($('f_hc')) g.hc = $('f_hc').value;
@@ -1655,6 +1660,7 @@ function renderPaso(n, r){
     return `<div class="card azul">
       <h3>📋 Paso 1 · Datos generales</h3>
       <div class="field"><label>Nombre y apellidos *</label><input id="f_nombre" value="${esc(g.nombre||'')}" oninput="fSet('nombre',this.value);calcIniciales()"></div>
+      <div class="field"><label>Médico de asistencia</label><input id="f_medicoAsistencia" list="audMedicosList" placeholder="Nombre y apellidos del médico responsable" value="${esc(g.medicoAsistencia||'')}" oninput="fSet('medicoAsistencia',this.value)"><datalist id="audMedicosList">${[...new Set([...(state.personal||[]).map(p=>p.nombre),...(state.revisiones||[]).map(x=>x.general?.medicoAsistencia||'')].filter(Boolean))].sort().map(n=>'<option value="'+esc(n)+'">').join('')}</datalist></div>
       <div class="field"><label>Siglas (auto)</label><input id="f_siglas" value="${esc(g.siglas||'')}" readonly style="background:var(--g100)"></div>
       <div class="grid2">
         <div class="field"><label>Fecha nacimiento *</label><input type="date" id="f_fnac" value="${esc(g.fnac||'')}" onchange="fSet('fnac',this.value);calcNHC()"></div>
@@ -1981,7 +1987,13 @@ function analizarRuta(){
   $('f_alertasRuta').innerHTML = alertas.join('');
   toast('Análisis completado');
 }
-function touchRevision(){ if(state.revisionActual) state.revisionActual.actualizado=nowISO(); }
+function touchRevision(){
+  if(!state.revisionActual) return;
+  state.revisionActual.actualizado=nowISO();
+  /* Autoguardado local para recuperar la auditoría tras cerrar la aplicación. */
+  state.borrador=JSON.parse(JSON.stringify(state.revisionActual));
+  guardarClave(KEYS.borrador,state.borrador);
+}
 function guardarBorrador(){
   sincronizarTodosLosPaso();
   state.borrador=JSON.parse(JSON.stringify(state.revisionActual));
@@ -1989,7 +2001,11 @@ function guardarBorrador(){
   toast('💾 Borrador guardado','ok');
 }
 function cancelarAuditoria(){
-  confirmar('¿Cancelar la auditoría actual? Se perderán los cambios no guardados.', ()=>{ state.revisionActual=null; state.revisionActualId=null; navigateTo('inicio'); toast('Auditoría cancelada','warn'); });
+  confirmar('¿Cancelar la auditoría actual? Se eliminará también su borrador automático.', ()=>{
+    state.revisionActual=null; state.revisionActualId=null; state.borrador=null;
+    localStorage.removeItem(KEYS.borrador);
+    navigateTo('inicio'); toast('Auditoría cancelada','warn');
+  });
 }
 function finalizarAuditoria(){
   const r=state.revisionActual;
@@ -2050,6 +2066,7 @@ function generarInformePDF(r){
       <h4>1. DATOS GENERALES</h4>
       <div class="print-encabezado">
         <div class="r"><span class="k">Paciente:</span><span>${esc(g.nombre||'—')} (${esc(g.siglas||'—')})</span></div>
+        <div class="r"><span class="k">Médico de asistencia:</span><span>${esc(g.medicoAsistencia||'No consignado')}</span></div>
         <div class="r"><span class="k">N° HC:</span><span>${esc(g.hc||'—')}</span></div>
         <div class="r"><span class="k">Nacimiento:</span><span>${fmtD(g.fnac)} · Sexo: ${esc(g.sexo||'—')}</span></div>
         <div class="r"><span class="k">Dirección:</span><span>${esc(g.direccion||'—')}, ${esc(g.municipio||'')}, ${esc(g.provincia||'')}</span></div>
@@ -2112,11 +2129,20 @@ function generarInformePDF(r){
 function renderHistorial(){
   const q=($('histBuscar').value||'').toLowerCase();
   const d1=$('histDesde').value, d2=$('histHasta').value;
+  const medSel=$('histMedico');
+  const medicoActual=medSel?.value||'';
+  const medicos=[...new Set(state.revisiones.map(r=>(r.general?.medicoAsistencia||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  if(medSel){
+    medSel.innerHTML='<option value="">Todos los médicos</option>'+medicos.map(m=>'<option value="'+esc(m)+'">'+esc(m)+'</option>').join('');
+    medSel.value=medicos.includes(medicoActual)?medicoActual:'';
+  }
   let list=[...state.revisiones];
-  if(q) list=list.filter(r=>(r.general?.nombre||'').toLowerCase().includes(q)||(r.general?.hc||'').toLowerCase().includes(q)||(r.codigo||'').toLowerCase().includes(q));
+  if(q) list=list.filter(r=>(r.general?.nombre||'').toLowerCase().includes(q)||(r.general?.hc||'').toLowerCase().includes(q)||(r.codigo||'').toLowerCase().includes(q)||(r.general?.medicoAsistencia||'').toLowerCase().includes(q));
   if(d1) list=list.filter(r=>(r.general?.frevision||'')>=d1);
   if(d2) list=list.filter(r=>(r.general?.frevision||'')<=d2);
+  if(medSel?.value) list=list.filter(r=>(r.general?.medicoAsistencia||'').trim()===medSel.value);
   list.sort((a,b)=>(b.general?.frevision||'').localeCompare(a.general?.frevision||''));
+  $('histResumen').textContent='Registros encontrados: '+list.length+' · Médicos de asistencia registrados: '+medicos.length;
   $('histLista').innerHTML = list.length? list.map(r=>{
     const g=r.general||{}, c=r.calificacion||{};
     return `<div class="card" style="border-top-color:${c.final==='Bien'?'var(--verde)':c.final==='Regular'?'var(--amarillo)':'var(--rojo)'}">
@@ -2124,6 +2150,7 @@ function renderHistorial(){
         <div style="flex:1;min-width:0">
           <b>${esc(g.nombre||'—')}</b>
           <div style="font-size:.82em;color:var(--g500)">HC ${esc(g.hc||'—')} · Código ${esc(r.codigo||'—')}</div>
+          <div style="font-size:.82em;color:var(--g500)">Médico de asistencia: <b>${esc(g.medicoAsistencia||'No consignado')}</b></div>
           <div style="font-size:.82em;color:var(--g500)">Revisión: ${fmtD(g.frevision)} · ${esc(c.final||'—')}</div>
         </div>
         <div class="btn-group" style="flex-shrink:0">
