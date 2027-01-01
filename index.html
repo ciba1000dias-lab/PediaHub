@@ -585,6 +585,54 @@ body{padding:0!important}
 .mp-backup-message{color:var(--txt2);font-size:12px;min-height:18px}.mp-warning{margin-top:16px;padding:13px 15px;border-radius:12px;background:#fbf3e7;border:1px solid #ecd8b6;color:#73542b}.mp-warning p{font-size:12px;line-height:1.5;margin:4px 0 0}
 @media(max-width:760px){#view-memoria .mp-home-hero{padding:19px 17px;border-radius:16px}.mp-hero-mark{width:61px;height:61px;flex-basis:61px;border-radius:18px;font-size:19px}.mp-privacy{align-items:flex-start;flex-wrap:wrap}.mp-privacy .pill{margin-left:53px}.mp-module-grid{grid-template-columns:1fr;gap:10px}.mp-module-card{min-height:166px;padding:16px}.mp-module-icon{margin-bottom:10px}.mp-home-foot{font-size:9px}.mp-work-card{padding:15px!important}.mp-card-heading h2{font-size:19px}#view-mp-pacientes .mp-results{grid-template-columns:1fr}.mp-form-actions .btn{flex:1 1 100%}}
 
+
+/* Android/mobile: respetar las barras del sistema y priorizar legibilidad */
+@media(max-width:760px){
+  html,body{font-size:17px}
+  body{padding-bottom:0!important}
+  .hp-shell{
+    height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+    min-height:0;
+    margin-top:env(safe-area-inset-top,0px);
+  }
+  .hp-main{min-height:0;height:100%;overflow:hidden}
+  .hp-topbar{height:54px;flex-basis:54px;min-height:54px}
+  .hp-content-scroll{
+    min-height:0;
+    padding-bottom:env(safe-area-inset-bottom,0px);
+    scroll-padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  #app.wrap{
+    padding:12px 11px calc(18px + env(safe-area-inset-bottom,0px))!important;
+    font-size:17px;
+    zoom:1.08;
+  }
+  .hp-crumb{font-size:14px}
+  .hp-action,.hp-menu-toggle{width:40px;height:40px;font-size:20px}
+  .hp-welcome{padding:21px;min-height:145px}
+  .hp-welcome h1{font-size:clamp(29px,7vw,36px);line-height:1.12}
+  .hp-welcome .hp-eyebrow{font-size:12px;letter-spacing:1.7px}
+  #inicioSaludo{font-size:18px;line-height:1.55}
+  .hp-panel-head h3{font-size:17px}
+  .hp-kpis .stat-box .n{font-size:27px}
+  .hp-kpis .stat-box .l{font-size:12px;line-height:1.35}
+  .hp-page-intro h1{font-size:26px}
+  .hp-page-intro p{font-size:14px;line-height:1.5}
+  .hp-page-intro .hp-eyebrow{font-size:11px}
+  .view .card>h3{font-size:17px!important}
+  .view .section-title{font-size:14px!important}
+  .view .field label{font-size:13px}
+  .view .field input,.view .field select,.view .field textarea{font-size:16px;min-height:46px}
+  .view .btn{font-size:15px;min-height:42px}
+  .view table{font-size:14px}
+  .view th{font-size:13px}
+  .view .card p,.view .card li{font-size:15px;line-height:1.5}
+}
+@media(max-width:380px){
+  #app.wrap{zoom:1.04;padding-left:9px!important;padding-right:9px!important}
+  .hp-topbar{padding-left:9px;padding-right:9px}
+}
+
 </style>
 </head>
 <body>
