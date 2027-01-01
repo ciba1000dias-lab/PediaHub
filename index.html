@@ -1316,13 +1316,15 @@ function generarCodigoUnico(fnac,frev,ini){
   let i=2; while(existentes.includes(base+'-'+i)) i++;
   return base+'-'+i;
 }
-function generarNumeroActa(fecha, tipo='ACTA'){
-  const fechaBase=String(fecha||new Date().toISOString().slice(0,10));
+function generarNumeroActa(fecha, tipo='ACTA', registros=[]){
+  const fechaBase=String(fecha||hoyISO());
   const periodo=fechaBase.slice(0,7);
   const pref=String(tipo||'ACTA').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
-  const registros=Array.isArray(state.actasPAMI)?state.actasPAMI:[];
-  const usados=registros.filter(x=>String(x.fecha||'').slice(0,7)===periodo &&
-    String(x.numero||'').startsWith(pref+'/')).length;
+  const lista=Array.isArray(registros)?registros:[];
+  const usados=lista.filter(x=>{
+    const fechaRegistro=String(x.fechaActa||x.fecha||'');
+    return fechaRegistro.slice(0,7)===periodo && String(x.numero||'').startsWith(pref+'/');
+  }).length;
   return `${pref}/${periodo}-${String(usados+1).padStart(2,'0')}`;
 }
 function calcularEdadTexto(fnac, ref){
@@ -2634,7 +2636,7 @@ function generarActaPAMI(){
   const list=state.pami.filter(l=>(l.fIngreso||'')>=d1 && (l.fIngreso||'')<=d2);
   const porMun={};
   list.forEach(l=>{ const m=l.municipio||'Sin municipio'; porMun[m]=(porMun[m]||0)+1; });
-  const numero=generarNumeroActa(fecha,'PAMI');
+  const numero=generarNumeroActa(fecha,'PAMI',state.actasPAMI);
   const preside=$('pa_preside').value.trim(), secretario=$('pa_secretario').value.trim(), responsable=$('pa_responsable').value.trim();
   const registro={id:'pami-acta-'+Date.now(),numero,fecha,desde:d1,hasta:d2,lugar:$('pa_lugar').value,
     hora:$('pa_hora').value,preside,secretario,responsable,creado:new Date().toISOString()};
@@ -2933,11 +2935,12 @@ function generarActaFarmacologia(){
     participantes:$('fm_participantes').value, orden:$('fm_orden').value, politica:$('fm_politica').value,
     cambios:$('fm_cambios').value, disponibilidad:$('fm_disponibilidad').value, casos, rams, subs,
     acuerdos:$('fm_acuerdos').value, dado:$('fm_dado').value, fechaActa:$('fm_fechaActa').value, firmantes:$('fm_firmantes').value};
+  acta.numero=generarNumeroActa(acta.fechaActa,'FARM',state.actasFarmacologia);
   state.actasFarmacologia.push(acta); guardarDatos();
   const html=`<div class="print-doc">
     <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
     <div class="h2">Servicio de Pediatría · Comité de Farmacología</div>
-    <div class="code">${generarNumeroActa(acta.fechaActa)}</div></div>
+    <div class="code">${acta.numero}</div></div>
     <div class="print-section"><h4>DATOS GENERALES</h4>
       <div class="print-mini"><b>Fecha:</b> ${fmtD(acta.fecha)} · <b>Hora:</b> ${esc(acta.hora)} · <b>Lugar:</b> ${esc(acta.lugar)}</div>
       <div class="print-mini"><b>Participantes:</b> ${esc(acta.participantes||'—')}</div>
@@ -3046,12 +3049,13 @@ function generarActaMorbilidad(){
   });
   const acta={id:uuid(), fecha:$('mb_fecha').value, hora:$('mb_hora').value, participantes:$('mb_participantes').value,
     casos, conclusiones:$('mb_conclusiones').value, firmantes:$('mb_firmantes').value, dado:$('mb_dado').value, fechaActa:$('mb_fechaActa').value};
+  acta.numero=generarNumeroActa(acta.fechaActa,'MORB',state.actasMorbilidad);
   state.actasMorbilidad.push(acta); guardarDatos();
   const html=`<div class="print-doc">
     <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
     <div class="h2">Servicio de Pediatría</div>
     <div class="h2" style="font-weight:700">ANÁLISIS DE HISTORIA CLÍNICA · COMITÉ DE MORBILIDAD CRÍTICA Y GRAVE</div>
-    <div class="code">${generarNumeroActa(acta.fechaActa)}</div></div>
+    <div class="code">${acta.numero}</div></div>
     <div class="print-section"><h4>DATOS GENERALES</h4>
       <div class="print-mini"><b>Fecha:</b> ${fmtD(acta.fecha)} · <b>Hora:</b> ${esc(acta.hora)}</div>
       <div class="print-mini"><b>Participantes:</b> ${esc(acta.participantes||'—')}</div>
@@ -3150,12 +3154,13 @@ function generarActaMortalidad(){
   const acta={id:uuid(), fecha:$('mo_fecha').value, hora:$('mo_hora').value, participantes:$('mo_participantes').value,
     ingresos:ing, fallecidos:fal, tasa, casos, conclusiones:$('mo_conclusiones').value,
     firmantes:$('mo_firmantes').value, dado:$('mo_dado').value, fechaActa:$('mo_fechaActa').value};
+  acta.numero=generarNumeroActa(acta.fechaActa,'MORT',state.actasMortalidad);
   state.actasMortalidad.push(acta); guardarDatos();
   const html=`<div class="print-doc">
     <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
     <div class="h2">Servicio de Pediatría</div>
     <div class="h2" style="font-weight:700">ACTA DEL COMITÉ DE MORTALIDAD</div>
-    <div class="code">${generarNumeroActa(acta.fechaActa)}</div></div>
+    <div class="code">${acta.numero}</div></div>
     <div class="print-section"><h4>DATOS GENERALES</h4>
       <div class="print-mini"><b>Fecha:</b> ${fmtD(acta.fecha)} · <b>Hora:</b> ${esc(acta.hora)}</div>
       <div class="print-mini"><b>Participantes:</b> ${esc(acta.participantes||'—')}</div>
@@ -3240,12 +3245,13 @@ function generarActaCasos(){
   });
   const acta={id:uuid(), fecha:$('cp_fecha').value, hora:$('cp_hora').value, participantes:$('cp_participantes').value,
     casos, firmantes:$('cp_firmantes').value, dado:$('cp_dado').value, fechaActa:$('cp_fechaActa').value};
+  acta.numero=generarNumeroActa(acta.fechaActa,'CAS',state.actasCasos);
   state.actasCasos.push(acta); guardarDatos();
   const html=`<div class="print-doc">
     <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
     <div class="h2">Servicio de Pediatría</div>
     <div class="h2" style="font-weight:700">ACTA DE ANÁLISIS DE CASOS PREOCUPANTES Y DISCUSIÓN COLECTIVA</div>
-    <div class="code">${generarNumeroActa(acta.fechaActa)}</div></div>
+    <div class="code">${acta.numero}</div></div>
     <div class="print-section"><h4>DATOS GENERALES</h4>
       <div class="print-mini"><b>Fecha:</b> ${fmtD(acta.fecha)} · <b>Hora:</b> ${esc(acta.hora)}</div>
       <div class="print-mini"><b>Participantes:</b> ${esc(acta.participantes||'—')}</div>
@@ -3300,11 +3306,12 @@ function generarActaCalidad(){
   const acta={id:uuid(), fecha:$('cal_fecha').value, hora:$('cal_hora').value, participantes:$('cal_participantes').value,
     auditorias:$('cal_auditorias').value, obs:$('cal_obs').value, reco:$('cal_reco').value,
     firmantes:$('cal_firmantes').value, dado:$('cal_dado').value, fechaActa:$('cal_fechaActa').value};
+  acta.numero=generarNumeroActa(acta.fechaActa,'CAL',state.actasCalidad);
   state.actasCalidad.push(acta); guardarDatos();
   const html=`<div class="print-doc">
     <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
     <div class="h2">Servicio de Pediatría · Comité de Calidad de HC</div>
-    <div class="code">${generarNumeroActa(acta.fechaActa)}</div></div>
+    <div class="code">${acta.numero}</div></div>
     <div class="print-section"><h4>DATOS GENERALES</h4>
       <div class="print-mini"><b>Fecha:</b> ${fmtD(acta.fecha)} · <b>Hora:</b> ${esc(acta.hora)}</div>
       <div class="print-mini"><b>Participantes:</b> ${esc(acta.participantes||'—')}</div>
@@ -3444,6 +3451,7 @@ function generarActaReunion(){
     pami:$('rd_pami').value, fugas:$('rd_fugas').value, incid:$('rd_incid').value, guardias:$('rd_guardias').value,
     med:$('rd_med').value, actividades:acts, inq:$('rd_inq').value, acuerdos:acs,
     dado:$('rd_dado').value, fechaActa:$('rd_fechaActa').value};
+  acta.numero=generarNumeroActa(acta.fechaActa,'REU',state.actasReunion);
   state.actasReunion.push(acta); guardarDatos();
   const partes = (acta.participantes||'').split(',').map(x=>x.trim()).filter(Boolean);
   const nCols=3;
@@ -3453,7 +3461,7 @@ function generarActaReunion(){
     <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
     <div class="h2">Servicio de Pediatría · Reunión de Departamento</div>
     <div class="h2" style="font-weight:700">ACTA INTEGRAL DE REUNIÓN DE DEPARTAMENTO</div>
-    <div class="code">${generarNumeroActa(acta.fechaActa)} · ${esc(acta.periodo||'')}</div></div>
+    <div class="code">${acta.numero} · ${esc(acta.periodo||'')}</div></div>
     <div class="print-section"><h4>DATOS GENERALES</h4>
       <div class="print-mini"><b>Fecha:</b> ${fmtD(acta.fecha)} · <b>Hora:</b> ${esc(acta.hora)} · <b>Modalidad:</b> ${esc(acta.modalidad||'—')}</div>
       <div class="print-mini"><b>Participantes:</b> ${esc(acta.participantes||'—')}</div>
