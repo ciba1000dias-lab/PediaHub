@@ -199,32 +199,37 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
 .cal-d.empty{background:transparent;border:none;cursor:default}
 #printArea{display:none}
 @media print{
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
   body *{visibility:hidden!important}
   #printArea,#printArea *{visibility:visible!important}
-  #printArea{display:block!important;position:static;width:100%;color:#000}
+  #printArea{display:block!important;position:absolute!important;inset:0 auto auto 0!important;width:100%!important;color:#111!important}
   .dock-wrap,.app-header,.modal-back,#toastWrap{display:none!important}
-  @page{size:letter;margin:12mm 10mm}
-  body{padding:0}
+  @page{size:letter;margin:16mm 15mm 17mm}
+  body{padding:0!important}
+  .print-section,.print-table tr{break-inside:avoid-page;page-break-inside:avoid}
 }
-.print-doc{font-family:Georgia,serif;color:#000;line-height:1.35;font-size:9.5pt}
-.print-header{text-align:center;border-bottom:2px solid #0b3d91;padding-bottom:6px;margin-bottom:8px}
-.print-header .h1{font-size:11pt;font-weight:700;color:#0b3d91}
-.print-header .h2{font-size:9pt}
-.print-header .code{font-size:8.5pt;color:#444;margin-top:3px;font-family:monospace}
-.print-section{margin:8px 0}
-.print-section h4{background:#0b3d91;color:#fff;padding:3px 8px;border-radius:4px;font-size:9.5pt;margin:8px 0 4px}
-.print-encabezado{background:#f0f2f7;border:1px solid #ccc;border-radius:6px;padding:6px 8px;font-size:9pt}
-.print-encabezado .r{display:flex;gap:6px;padding:1px 0}
-.print-encabezado .r .k{font-weight:700;min-width:120px}
-.print-table{width:100%;border-collapse:collapse;font-size:8.8pt;margin:3px 0}
-.print-table th,.print-table td{border:1px solid #999;padding:3px 5px;text-align:left}
-.print-table th{background:#e8ecf3;font-weight:700}
-.print-mini{font-size:8.8pt;margin:2px 0}
-.print-footer{margin-top:16px;padding-top:8px;border-top:1px solid #333;text-align:center;font-size:8.5pt}
-.print-colophon{text-align:center;font-size:7.5pt;color:#666;margin-top:6px;font-style:italic}
-.print-firma{margin-top:20px;display:flex;justify-content:space-around;gap:12px;font-size:8.5pt}
-.print-firma .f{text-align:center;flex:1}
-.print-firma .line{border-top:1px solid #333;margin-bottom:3px;padding-top:2px}
+.print-doc{font-family:Arial,Helvetica,sans-serif;color:#171717;line-height:1.42;font-size:9.2pt;background:#fff}
+.print-header{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:14px;border-bottom:2px solid #183d55;padding:0 0 11px;margin-bottom:13px}
+.print-header .seal{width:68px;height:68px;object-fit:contain}
+.print-header .institution{text-align:center}
+.print-header .h1{font-size:12pt;line-height:1.25;font-weight:700;color:#173c53;text-transform:uppercase;letter-spacing:.25px}
+.print-header .h2{font-size:9pt;color:#333;margin-top:3px}
+.print-header .report-title{font-size:11pt;font-weight:700;letter-spacing:.45px;margin-top:9px;color:#111}
+.print-header .code{font-size:8pt;color:#444;margin-top:5px;font-family:Arial,Helvetica,sans-serif}
+.print-section{margin:12px 0}
+.print-section h4{background:#e9eef2;color:#173c53;border-left:3px solid #315e78;padding:5px 8px;border-radius:0;font-size:9pt;letter-spacing:.35px;margin:12px 0 6px;font-weight:700}
+.print-encabezado{background:#fff;border:1px solid #aeb9c1;border-radius:0;padding:7px 9px;font-size:8.8pt}
+.print-encabezado .r{display:flex;gap:7px;padding:2px 0}
+.print-encabezado .r .k{font-weight:700;min-width:128px;color:#303b43}
+.print-table{width:100%;border-collapse:collapse;font-size:8.3pt;margin:5px 0}
+.print-table th,.print-table td{border:1px solid #9ca8b0;padding:4px 6px;text-align:left;vertical-align:top}
+.print-table th{background:#edf1f4;color:#263d4c;font-weight:700}
+.print-mini{font-size:8.6pt;margin:4px 0;line-height:1.4}
+.print-footer{margin-top:25px;padding-top:10px;border-top:1px solid #7c878e;text-align:center;font-size:8.5pt}
+.print-colophon{text-align:center;font-size:7.5pt;color:#4f5b62;margin-top:9px;font-style:normal;letter-spacing:.2px}
+.print-firma{margin-top:27px;display:flex;justify-content:space-around;gap:18px;font-size:8.5pt}
+.print-firma .f{text-align:center;flex:1;max-width:260px}
+.print-firma .line{border-top:1px solid #333;margin-bottom:5px;padding-top:3px}
 
 /* HPJRM HUB 4.0 · arquitectura de centro de mando */
 :root{--hp-ink:#172d3d;--hp-muted:#718293;--hp-navy:#102f47;--hp-blue:#245d83;--hp-teal:#16877f;--hp-line:#e2e9ee;--hp-bg:#f2f5f8}
@@ -2079,10 +2084,14 @@ function generarInformePDF(r){
   const c=r.calificacion||{};
   const html = `<div class="print-doc">
     <div class="print-header">
-      <div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
-      <div class="h2">${esc(state.config.ciudad||'Guanajay')} · Servicio de Pediatría · 👶🏥 🇨🇺</div>
-      <div class="h2" style="margin-top:4px;font-weight:700">INFORME DE AUDITORÍA DE HISTORIA CLÍNICA</div>
-      <div class="code">Código: ${esc(r.codigo||'—')} · Emitido: ${fmtDT(nowISO())}</div>
+      <img class="seal" src="./logo-hpjrm-original.jpg" alt="Emblema institucional HPJRM">
+      <div class="institution">
+        <div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez Álvarez')}</div>
+        <div class="h2">${esc(state.config.ciudad||'Guanajay')}, Artemisa, Cuba</div>
+        <div class="h2">SERVICIO DE PEDIATRÍA</div>
+        <div class="report-title">INFORME DE AUDITORÍA DE HISTORIA CLÍNICA</div>
+        <div class="code">Código de auditoría: ${esc(r.codigo||'—')} &nbsp;|&nbsp; Fecha de emisión: ${fmtDT(nowISO())}</div>
+      </div>
     </div>
     <div class="print-section">
       <h4>1. DATOS GENERALES</h4>
@@ -2134,7 +2143,7 @@ function generarInformePDF(r){
       ${(r.incidencias||[]).length? (r.incidencias||[]).map(x=>`<div class="print-mini" style="color:#c8102e"><b>${esc(x.tipo||'—')}:</b> ${esc(x.desc||'')} ${x.impacto?' · Impacto: '+esc(x.impacto):''}</div>`).join('') : '<div class="print-mini">Sin incidencias registradas.</div>'}
     </div>
     <div class="print-section">
-      <h4>CALIFICACIÓN FINAL</h4>
+      <h4>6. RESULTADO DE LA AUDITORÍA</h4>
       <div class="print-mini"><b>Calificación:</b> ${esc(c.final||'—')}</div>
       <div class="print-mini"><b>Fundamentación:</b> ${esc(c.fundamentacion||'—')}</div>
       <div class="print-mini"><b>Recomendaciones:</b> ${esc(c.recomendaciones||'—')}</div>
@@ -2145,7 +2154,7 @@ function generarInformePDF(r){
       </div>
       <div style="margin-top:10px">Dado en ${esc(state.config.ciudad||'Guanajay')}, a ${fmtD(g.frevision)}</div>
     </div>
-    <div class="print-colophon">HPJRM 👶🏥 🇨🇺 · Guardianes de la salud de los niños artemiseños</div>
+    <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML = html;
   navigateTo('impresion');
