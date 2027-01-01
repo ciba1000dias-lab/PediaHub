@@ -214,6 +214,16 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
   .print-table tr{break-inside:avoid;page-break-inside:avoid}
   .print-firma,.print-footer{break-inside:avoid-page;page-break-inside:avoid}
 }
+
+.print-signature-table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:8px;font-size:8.5pt}
+.print-signature-table th,.print-signature-table td{border:1px solid #7f8b93;padding:6px 7px;vertical-align:middle}
+.print-signature-table th{background:#e9eef2;color:#173c53;text-align:center;font-weight:700}
+.print-signature-table .sig-name{width:31%;font-weight:600}
+.print-signature-table .sig-rp{width:18%;text-align:center}
+.print-signature-table .sig-sign{width:29%;height:54px}
+.print-signature-table .sig-stamp{width:22%;height:54px}
+.print-signature-table .sig-role{display:block;font-size:7pt;font-weight:400;color:#46535b;margin-top:2px}
+@media print{.print-signature-table tr{break-inside:avoid;page-break-inside:avoid}}
 .print-doc{font-family:Arial,Helvetica,sans-serif;color:#171717;line-height:1.42;font-size:9.2pt;background:#fff}
 .print-header{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:14px;border-bottom:2px solid #183d55;padding:0 0 11px;margin-bottom:13px}
 .print-header .seal{width:68px;height:68px;object-fit:contain}
@@ -2452,6 +2462,20 @@ function importarPersonalDesdeEquipos(){
 }
 function borrarPersonalTodo(){ confirmar('¿Borrar TODO el personal?', ()=>{ state.personal=[]; guardarClave(KEYS.personal,state.personal); renderPersonal(); toast('Borrado','ok'); }); }
 
+function obtenerFirmantesActa(inputId){
+  const el=$(inputId); const raw=(el?.value||'').trim(); const cached=state.firmantesSeleccion?.[inputId];
+  if(Array.isArray(cached)&&cached.map(p=>p.nombre).join(', ')===raw) return cached.map(p=>({nombre:p.nombre||'',rp:p.rp||''}));
+  return raw.split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean).map(nombre=>{const p=state.personal.find(x=>(x.nombre||'').trim().toLowerCase()===nombre.toLowerCase());return {nombre,rp:p?.rp||''};});
+}
+function renderTablaFirmas(firmantes){
+  const jefe=(state.config.jefe||'Dr. Rodney Jáuregui Alonso').trim(), personal=state.personal||[], filas=[], vistos=new Set();
+  const agregar=(nombre,rp,cargo='')=>{const n=(nombre||'').trim();if(!n)return;const k=n.toLowerCase();if(vistos.has(k))return;vistos.add(k);filas.push({nombre:n,rp:rp||'',cargo});};
+  const pj=personal.find(p=>(p.nombre||'').trim().toLowerCase()===jefe.toLowerCase()); agregar(jefe,pj?.rp||'',state.config.cargo||'Jefe del Servicio de Pediatría');
+  const lista=Array.isArray(firmantes)?firmantes:(firmantes||'').split(/[,;\\n]+/).map(nombre=>({nombre:nombre.trim()}));
+  lista.forEach(item=>{const nombre=typeof item==='string'?item:item?.nombre||'';const p=personal.find(x=>(x.nombre||'').trim().toLowerCase()===nombre.trim().toLowerCase());agregar(nombre,typeof item==='string'?(p?.rp||''):(item?.rp||p?.rp||''));});
+  return '<table class="print-signature-table"><thead><tr><th>Nombre y apellidos</th><th>Registro profesional</th><th>Firma</th><th>Cuño</th></tr></thead><tbody>'+filas.map(p=>'<tr><td class="sig-name">'+esc(p.nombre)+(p.cargo?'<span class="sig-role">'+esc(p.cargo)+'</span>':'')+'</td><td class="sig-rp">'+esc(p.rp)+'</td><td class="sig-sign"></td><td class="sig-stamp"></td></tr>').join('')+'</tbody></table>';
+}
+
 function abrirSelectorPersonal(destino){
   state.personalModalDestino=destino;
   state.personalModalSeleccion=new Set();
@@ -2483,18 +2507,12 @@ function mpToggleIdx(id,on){
 function mpTodos(){ state.personal.forEach(p=>state.personalModalSeleccion.add(p.nombre)); renderMPLista(); }
 function mpNinguno(){ state.personalModalSeleccion.clear(); renderMPLista(); }
 function mpAceptar(){
-  const nombres=[...state.personalModalSeleccion];
-  const destino=state.personalModalDestino;
+  const nombres=[...state.personalModalSeleccion]; const destino=state.personalModalDestino;
   if(destino==='flotante'){
     state.guardiasConfig=state.guardiasConfig||{}; state.guardiasConfig.flotantes=state.guardiasConfig.flotantes||[];
-    nombres.forEach(n=>state.guardiasConfig.flotantes.push({nombre:n, equipo:'', frecuencia:'', dias:''}));
-    guardarDatos(); renderEquiposForm();
-  } else if(destino){
-    const el=$(destino);
-    if(el){ el.value=nombres.join(', '); if(el.onchange){ try{ el.onchange(); }catch(e){} } }
-  }
-  cerrarModal('modalPersonal');
-  toast(`${nombres.length} seleccionados`,'ok');
+    nombres.forEach(n=>state.guardiasConfig.flotantes.push({nombre:n, equipo:'', frecuencia:'', dias:''})); guardarDatos(); renderEquiposForm();
+  } else if(destino){const el=$(destino);if(el){el.value=nombres.join(', ');if(destino.endsWith('_firmantes')){state.firmantesSeleccion=state.firmantesSeleccion||{};state.firmantesSeleccion[destino]=nombres.map(nombre=>{const p=state.personal.find(x=>x.nombre===nombre)||{};return {nombre:p.nombre||nombre,rp:p.rp||''};});}if(el.onchange){try{el.onchange();}catch(e){}}}}
+  cerrarModal('modalPersonal'); toast(`${nombres.length} seleccionados`,'ok');
 }
 
 function renderPAMI(){
@@ -2965,7 +2983,7 @@ function generarActaFarmacologia(){
   const acta={id:uuid(), fecha:$('fm_fecha').value, hora:$('fm_hora').value, lugar:$('fm_lugar').value,
     participantes:$('fm_participantes').value, orden:$('fm_orden').value, politica:$('fm_politica').value,
     cambios:$('fm_cambios').value, disponibilidad:$('fm_disponibilidad').value, casos, rams, subs,
-    acuerdos:$('fm_acuerdos').value, dado:$('fm_dado').value, fechaActa:$('fm_fechaActa').value, firmantes:$('fm_firmantes').value};
+    acuerdos:$('fm_acuerdos').value, dado:$('fm_dado').value, fechaActa:$('fm_fechaActa').value, firmantes:obtenerFirmantesActa('fm_firmantes')};
   acta.numero=generarNumeroActa(acta.fechaActa,'FARM',state.actasFarmacologia);
   state.actasFarmacologia.push(acta); guardarDatos();
   const html=`<div class="print-doc">
@@ -2998,13 +3016,7 @@ function generarActaFarmacologia(){
       </table>
     </div>
     <div class="print-section"><h4>ACUERDOS Y RECOMENDACIONES</h4><div class="print-mini">${esc(acta.acuerdos||'—')}</div></div>
-    <div class="print-footer">
-      <div class="print-firma">
-        <div class="f"><div class="line"></div>${esc(state.config.jefe||'Dr. Rodney Jáuregui Alonso')}<br><span style="font-size:7.5pt">${esc(state.config.cargo||'Jefe del Servicio de Pediatría')}</span></div>
-        ${acta.firmantes?`<div class="f"><div class="line"></div>${esc(acta.firmantes)}</div>`:''}
-      </div>
-      <div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div>
-    </div>
+    <div class="print-footer"><h4>FIRMAS</h4>${renderTablaFirmas(acta.firmantes)}<div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
@@ -3079,7 +3091,7 @@ function generarActaMorbilidad(){
       inc:g('.mb-inc'),cal:g('.mb-cal'),prec:g('.mb-prec'),plan:g('.mb-plan')};
   });
   const acta={id:uuid(), fecha:$('mb_fecha').value, hora:$('mb_hora').value, participantes:$('mb_participantes').value,
-    casos, conclusiones:$('mb_conclusiones').value, firmantes:$('mb_firmantes').value, dado:$('mb_dado').value, fechaActa:$('mb_fechaActa').value};
+    casos, conclusiones:$('mb_conclusiones').value, firmantes:obtenerFirmantesActa('mb_firmantes'), dado:$('mb_dado').value, fechaActa:$('mb_fechaActa').value};
   acta.numero=generarNumeroActa(acta.fechaActa,'MORB',state.actasMorbilidad);
   state.actasMorbilidad.push(acta); guardarDatos();
   const html=`<div class="print-doc">
@@ -3104,13 +3116,7 @@ function generarActaMorbilidad(){
       </div>`).join('')||'<div class="print-mini">Sin casos registrados</div>'}
     </div>
     <div class="print-section"><h4>CONCLUSIONES</h4><div class="print-mini">${esc(acta.conclusiones||'—')}</div></div>
-    <div class="print-footer">
-      <div class="print-firma">
-        <div class="f"><div class="line"></div>${esc(state.config.jefe||'Dr. Rodney Jáuregui Alonso')}<br><span style="font-size:7.5pt">${esc(state.config.cargo||'Jefe del Servicio de Pediatría')}</span></div>
-        ${acta.firmantes?`<div class="f"><div class="line"></div>${esc(acta.firmantes)}</div>`:''}
-      </div>
-      <div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div>
-    </div>
+    <div class="print-footer"><h4>FIRMAS</h4>${renderTablaFirmas(acta.firmantes)}<div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
@@ -3184,7 +3190,7 @@ function generarActaMortalidad(){
   const tasa=ing>0?((fal/ing)*1000).toFixed(2):'0';
   const acta={id:uuid(), fecha:$('mo_fecha').value, hora:$('mo_hora').value, participantes:$('mo_participantes').value,
     ingresos:ing, fallecidos:fal, tasa, casos, conclusiones:$('mo_conclusiones').value,
-    firmantes:$('mo_firmantes').value, dado:$('mo_dado').value, fechaActa:$('mo_fechaActa').value};
+    firmantes:obtenerFirmantesActa('mo_firmantes'), dado:$('mo_dado').value, fechaActa:$('mo_fechaActa').value};
   acta.numero=generarNumeroActa(acta.fechaActa,'MORT',state.actasMortalidad);
   state.actasMortalidad.push(acta); guardarDatos();
   const html=`<div class="print-doc">
@@ -3211,13 +3217,7 @@ function generarActaMortalidad(){
       </div>`).join('')||'<div class="print-mini">Sin casos</div>'}
     </div>
     <div class="print-section"><h4>CONCLUSIONES</h4><div class="print-mini">${esc(acta.conclusiones||'—')}</div></div>
-    <div class="print-footer">
-      <div class="print-firma">
-        <div class="f"><div class="line"></div>${esc(state.config.jefe||'Dr. Rodney Jáuregui Alonso')}<br><span style="font-size:7.5pt">${esc(state.config.cargo||'Jefe del Servicio de Pediatría')}</span></div>
-        ${acta.firmantes?`<div class="f"><div class="line"></div>${esc(acta.firmantes)}</div>`:''}
-      </div>
-      <div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div>
-    </div>
+    <div class="print-footer"><h4>FIRMAS</h4>${renderTablaFirmas(acta.firmantes)}<div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
@@ -3275,7 +3275,7 @@ function generarActaCasos(){
       preocupа:g('.cp-preocupa'),plan:g('.cp-plan'),resp:g('.cp-resp'),fseg:g('.cp-fseg')};
   });
   const acta={id:uuid(), fecha:$('cp_fecha').value, hora:$('cp_hora').value, participantes:$('cp_participantes').value,
-    casos, firmantes:$('cp_firmantes').value, dado:$('cp_dado').value, fechaActa:$('cp_fechaActa').value};
+    casos, firmantes:obtenerFirmantesActa('cp_firmantes'), dado:$('cp_dado').value, fechaActa:$('cp_fechaActa').value};
   acta.numero=generarNumeroActa(acta.fechaActa,'CAS',state.actasCasos);
   state.actasCasos.push(acta); guardarDatos();
   const html=`<div class="print-doc">
@@ -3295,13 +3295,7 @@ function generarActaCasos(){
         <b>Plan de acción:</b> ${esc(c.plan||'—')} · <b>Responsable:</b> ${esc(c.resp||'—')} · <b>Seguimiento:</b> ${fmtD(c.fseg)}
       </div>`).join('')||'<div class="print-mini">Sin casos</div>'}
     </div>
-    <div class="print-footer">
-      <div class="print-firma">
-        <div class="f"><div class="line"></div>${esc(state.config.jefe||'Dr. Rodney Jáuregui Alonso')}<br><span style="font-size:7.5pt">${esc(state.config.cargo||'Jefe del Servicio de Pediatría')}</span></div>
-        ${acta.firmantes?`<div class="f"><div class="line"></div>${esc(acta.firmantes)}</div>`:''}
-      </div>
-      <div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div>
-    </div>
+    <div class="print-footer"><h4>FIRMAS</h4>${renderTablaFirmas(acta.firmantes)}<div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
@@ -3336,7 +3330,7 @@ function renderCalidad(){
 function generarActaCalidad(){
   const acta={id:uuid(), fecha:$('cal_fecha').value, hora:$('cal_hora').value, participantes:$('cal_participantes').value,
     auditorias:$('cal_auditorias').value, obs:$('cal_obs').value, reco:$('cal_reco').value,
-    firmantes:$('cal_firmantes').value, dado:$('cal_dado').value, fechaActa:$('cal_fechaActa').value};
+    firmantes:obtenerFirmantesActa('cal_firmantes'), dado:$('cal_dado').value, fechaActa:$('cal_fechaActa').value};
   acta.numero=generarNumeroActa(acta.fechaActa,'CAL',state.actasCalidad);
   state.actasCalidad.push(acta); guardarDatos();
   const html=`<div class="print-doc">
@@ -3350,13 +3344,7 @@ function generarActaCalidad(){
     <div class="print-section"><h4>AUDITORÍAS REVISADAS</h4><div class="print-mini">${esc(acta.auditorias||'—')}</div></div>
     <div class="print-section"><h4>OBSERVACIONES</h4><div class="print-mini">${esc(acta.obs||'—')}</div></div>
     <div class="print-section"><h4>RECOMENDACIONES</h4><div class="print-mini">${esc(acta.reco||'—')}</div></div>
-    <div class="print-footer">
-      <div class="print-firma">
-        <div class="f"><div class="line"></div>${esc(state.config.jefe||'Dr. Rodney Jáuregui Alonso')}<br><span style="font-size:7.5pt">${esc(state.config.cargo||'Jefe del Servicio de Pediatría')}</span></div>
-        ${acta.firmantes?`<div class="f"><div class="line"></div>${esc(acta.firmantes)}</div>`:''}
-      </div>
-      <div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div>
-    </div>
+    <div class="print-footer"><h4>FIRMAS</h4>${renderTablaFirmas(acta.firmantes)}<div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
