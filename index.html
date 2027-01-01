@@ -1413,6 +1413,10 @@ function cargarDatos(){
     state.plantillas = JSON.parse(localStorage.getItem(KEYS.plantillas)||'[]');
     state.borrador = JSON.parse(localStorage.getItem(KEYS.borrador)||'null');
     state.config = JSON.parse(localStorage.getItem(KEYS.config)||'{}');
+    if(!state.config.hospital || state.config.hospital==='Hospital Pediátrico Docente José Ramón Martínez') {
+      state.config.hospital='Hospital Pediátrico Docente José Ramón Martínez Álvarez';
+      guardarClave(KEYS.config,state.config);
+    }
   }catch(e){ console.warn('Error cargando datos',e); }
 }
 function guardarDatos(){
@@ -2376,7 +2380,7 @@ function imprimirGuardias(){
     const eq=((apertura-1+idx)%4)+1; dias.push({fecha:new Date(d), eq}); idx++;
   }
   const html=`<div class="print-doc">
-    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
+    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez Álvarez')}</div>
     <div class="h2">Servicio de Pediatría · Distribución de guardias</div>
     <div class="code">Periodo: ${fmtD(ini)} al ${fmtD(fin)}</div></div>
     <div class="print-section"><h4>EQUIPOS</h4>
@@ -2813,7 +2817,7 @@ function generarReporteFugas(){
   const dxCount={}; list.forEach(f=>{ const k=(f.dx||'').toLowerCase(); dxCount[k]=(dxCount[k]||0)+1; });
   const top=Object.entries(dxCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const html=`<div class="print-doc">
-    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
+    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez Álvarez')}</div>
     <div class="h2">Servicio de Pediatría · Reporte de fugas hospitalarias</div>
     <div class="code">Emitido: ${fmtDT(nowISO())}${d1?` · Período: ${fmtD(d1)} al ${fmtD(d2)}`:''}</div></div>
     <div class="print-section"><h4>ANÁLISIS ESTADÍSTICO</h4>
@@ -2938,7 +2942,7 @@ function generarActaFarmacologia(){
   acta.numero=generarNumeroActa(acta.fechaActa,'FARM',state.actasFarmacologia);
   state.actasFarmacologia.push(acta); guardarDatos();
   const html=`<div class="print-doc">
-    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
+    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez Álvarez')}</div>
     <div class="h2">Servicio de Pediatría · Comité de Farmacología</div>
     <div class="code">${acta.numero}</div></div>
     <div class="print-section"><h4>DATOS GENERALES</h4>
@@ -3052,7 +3056,7 @@ function generarActaMorbilidad(){
   acta.numero=generarNumeroActa(acta.fechaActa,'MORB',state.actasMorbilidad);
   state.actasMorbilidad.push(acta); guardarDatos();
   const html=`<div class="print-doc">
-    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
+    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez Álvarez')}</div>
     <div class="h2">Servicio de Pediatría</div>
     <div class="h2" style="font-weight:700">ANÁLISIS DE HISTORIA CLÍNICA · COMITÉ DE MORBILIDAD CRÍTICA Y GRAVE</div>
     <div class="code">${acta.numero}</div></div>
@@ -3157,7 +3161,7 @@ function generarActaMortalidad(){
   acta.numero=generarNumeroActa(acta.fechaActa,'MORT',state.actasMortalidad);
   state.actasMortalidad.push(acta); guardarDatos();
   const html=`<div class="print-doc">
-    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
+    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez Álvarez')}</div>
     <div class="h2">Servicio de Pediatría</div>
     <div class="h2" style="font-weight:700">ACTA DEL COMITÉ DE MORTALIDAD</div>
     <div class="code">${acta.numero}</div></div>
@@ -3248,7 +3252,7 @@ function generarActaCasos(){
   acta.numero=generarNumeroActa(acta.fechaActa,'CAS',state.actasCasos);
   state.actasCasos.push(acta); guardarDatos();
   const html=`<div class="print-doc">
-    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
+    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez Álvarez')}</div>
     <div class="h2">Servicio de Pediatría</div>
     <div class="h2" style="font-weight:700">ACTA DE ANÁLISIS DE CASOS PREOCUPANTES Y DISCUSIÓN COLECTIVA</div>
     <div class="code">${acta.numero}</div></div>
@@ -3309,7 +3313,7 @@ function generarActaCalidad(){
   acta.numero=generarNumeroActa(acta.fechaActa,'CAL',state.actasCalidad);
   state.actasCalidad.push(acta); guardarDatos();
   const html=`<div class="print-doc">
-    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
+    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez Álvarez')}</div>
     <div class="h2">Servicio de Pediatría · Comité de Calidad de HC</div>
     <div class="code">${acta.numero}</div></div>
     <div class="print-section"><h4>DATOS GENERALES</h4>
@@ -3458,7 +3462,7 @@ function generarActaReunion(){
   const filas=[];
   for(let i=0;i<partes.length;i+=nCols) filas.push(partes.slice(i,i+nCols));
   const html=`<div class="print-doc">
-    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
+    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez Álvarez')}</div>
     <div class="h2">Servicio de Pediatría · Reunión de Departamento</div>
     <div class="h2" style="font-weight:700">ACTA INTEGRAL DE REUNIÓN DE DEPARTAMENTO</div>
     <div class="code">${acta.numero} · ${esc(acta.periodo||'')}</div></div>
@@ -3606,7 +3610,7 @@ function editarCronograma(id){
 function eliminarCronograma(id){ confirmar('¿Eliminar actividad?', ()=>{ state.cronograma=state.cronograma.filter(x=>x.id!==id); guardarClave(KEYS.cronograma,state.cronograma); renderCronograma(); toast('Eliminada','ok'); }); }
 
 function initConfig(){
-  $('cfg_hospital').value=state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez';
+  $('cfg_hospital').value=state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez Álvarez';
   $('cfg_ciudad').value=state.config.ciudad||'Guanajay';
   $('cfg_jefe').value=state.config.jefe||'Dr. Rodney Jáuregui Alonso';
   $('cfg_cargo').value=state.config.cargo||'Especialista de 1er Grado en Pediatría. Jefe del Servicio de Pediatría';
