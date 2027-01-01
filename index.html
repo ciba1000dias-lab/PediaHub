@@ -1975,20 +1975,38 @@ function renderPaso5(r){
   </div>`;
 }
 function calSet(k,v){ state.revisionActual.calificacion=state.revisionActual.calificacion||{}; state.revisionActual.calificacion[k]=v; touchRevision(); }
-function analizarRuta(){
-  const r=state.revisionActual; const rc=r.rutaCritica||{};
-  const hitos=[['primera_evo',10,'Primera evolución médica'],['admision',10,'Paso por admisión'],['entrada_sala',20,'Entrada en sala'],['recepcion_enf',60,'Recepción de enfermería']];
-  const alertas=[];
+function obtenerAnalisisRuta(r){
+  const rc=r?.rutaCritica||{};
+  const hitos=[
+    {k:'primera_evo',lbl:'Primera evolución médica'},
+    {k:'admision',lbl:'Paso por admisión'},
+    {k:'entrada_sala',lbl:'Entrada en sala'},
+    {k:'recepcion_enf',lbl:'Recepción de enfermería'}
+  ];
+  const limites=[10,20,60];
+  const resultados=[];
   for(let i=1;i<hitos.length;i++){
-    const [k,esp,lbl]=hitos[i]; const [k0]=hitos[i-1];
-    if(rc[k]&&rc[k0]){
-      const diff=(new Date(rc[k])-new Date(rc[k0]))/60000;
-      if(diff>esp) alertas.push(`<div class="alert rojo"><strong>⚠️ Demora</strong>${lbl}: ${Math.round(diff)} min (esperado ≤ ${esp} min).</div>`);
-      else alertas.push(`<div class="alert verde"><strong>✓ OK</strong>${lbl}: ${Math.round(diff)} min.</div>`);
-    }
+    const anterior=hitos[i-1], actual=hitos[i];
+    const a=rc[anterior.k], b=rc[actual.k];
+    if(!a||!b){resultados.push({label:actual.lbl,status:'incompleto',detail:'Falta uno o ambos horarios'});continue;}
+    const ta=new Date(a).getTime(), tb=new Date(b).getTime();
+    if(!Number.isFinite(ta)||!Number.isFinite(tb)){resultados.push({label:actual.lbl,status:'invalido',detail:'Fecha u hora no válida'});continue;}
+    const minutos=(tb-ta)/60000, limite=limites[i-1];
+    if(minutos<0){resultados.push({label:actual.lbl,status:'orden',detail:'El horario es anterior al hito precedente'});continue;}
+    resultados.push({label:actual.lbl,status:minutos>limite?'demora':'ok',minutos:Math.round(minutos),limite});
   }
-  if(alertas.length===0) alertas.push('<div class="alert">Complete los horarios de la ruta crítica para analizar.</div>');
-  $('f_alertasRuta').innerHTML = alertas.join('');
+  return resultados;
+}
+function analizarRuta(){
+  const resultados=obtenerAnalisisRuta(state.revisionActual);
+  const alertas=resultados.map(x=>{
+    if(x.status==='ok') return `<div class="alert verde"><strong>✓ Dentro del tiempo referencial</strong>${x.label}: ${x.minutos} min (referencia ≤ ${x.limite} min).</div>`;
+    if(x.status==='demora') return `<div class="alert rojo"><strong>⚠️ Tiempo superior a la referencia</strong>${x.label}: ${x.minutos} min (referencia ≤ ${x.limite} min).</div>`;
+    if(x.status==='orden') return `<div class="alert rojo"><strong>⚠️ Secuencia horaria incoherente</strong>${x.label}: ${x.detail}.</div>`;
+    if(x.status==='invalido') return `<div class="alert rojo"><strong>⚠️ Dato no válido</strong>${x.label}: ${x.detail}.</div>`;
+    return `<div class="alert"><strong>Dato pendiente</strong>${x.label}: ${x.detail}.</div>`;
+  });
+  $('f_alertasRuta').innerHTML=alertas.join('');
   toast('Análisis completado');
 }
 function touchRevision(){
@@ -2090,6 +2108,10 @@ function generarInformePDF(r){
       <div class="print-mini"><b>Ruta crítica:</b></div>
       <table class="print-table"><tr><th>Hito</th><th>Fecha/Hora</th></tr>
       ${Object.entries(r.rutaCritica||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${fmtDT(v)}</td></tr>`).join('')||'<tr><td colspan="2">Sin registro</td></tr>'}
+      </table>
+      <div class="print-mini"><b>Análisis de intervalos (referencias orientativas):</b></div>
+      <table class="print-table"><tr><th>Tramo</th><th>Resultado</th></tr>
+      ${obtenerAnalisisRuta(r).map(x=>`<tr><td>${esc(x.label)}</td><td>${x.status==='ok'?'Dentro de referencia: '+x.minutos+' min':x.status==='demora'?'Supera referencia: '+x.minutos+' min':x.status==='orden'?'Secuencia incoherente':x.status==='invalido'?'Horario no válido':'Incompleto: '+esc(x.detail)}</td></tr>`).join('')}
       </table>
       <div class="print-mini"><b>Riesgos:</b> ${Object.entries(r.riesgos||{}).map(([k,v])=>`${esc(k)}: se exploró ${esc(v.exploro||'—')} / presente ${esc(v.presente||'—')}`).join(' · ')||'—'}</div>
       <div class="print-mini"><b>Orden de ingreso:</b> ${esc(r.orden?.impresion||'—')}</div>
