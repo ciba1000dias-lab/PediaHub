@@ -2197,7 +2197,7 @@ function generarInformePDF(r){
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML = html;
-  navigateTo('impresion');
+  
   setTimeout(()=>window.print(),350);
 }
 
@@ -2410,7 +2410,7 @@ function imprimirGuardias(){
     <div class="print-footer">Dado en ${esc(state.config.ciudad||'Guanajay')}, a ${fmtD(ini)}</div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion();  setTimeout(()=>window.print(),350);
 }
 
 function renderPersonal(){
@@ -2716,7 +2716,7 @@ function generarActaPAMI(){
     </div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion();  setTimeout(()=>window.print(),350);
 }
 
 function tabMedicamento(t){
@@ -2881,7 +2881,7 @@ function generarReporteFugas(){
     </div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion();  setTimeout(()=>window.print(),350);
 }
 
 function renderFarmacologia(){
@@ -3019,7 +3019,7 @@ function generarActaFarmacologia(){
     <div class="print-footer"><h4>FIRMAS</h4>${renderTablaFirmas(acta.firmantes)}<div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion();  setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
 }
 function renderFmHist(){
@@ -3119,7 +3119,7 @@ function generarActaMorbilidad(){
     <div class="print-footer"><h4>FIRMAS</h4>${renderTablaFirmas(acta.firmantes)}<div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion();  setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
 }
 
@@ -3220,7 +3220,7 @@ function generarActaMortalidad(){
     <div class="print-footer"><h4>FIRMAS</h4>${renderTablaFirmas(acta.firmantes)}<div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion();  setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
 }
 
@@ -3298,7 +3298,7 @@ function generarActaCasos(){
     <div class="print-footer"><h4>FIRMAS</h4>${renderTablaFirmas(acta.firmantes)}<div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion();  setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
 }
 
@@ -3347,7 +3347,7 @@ function generarActaCalidad(){
     <div class="print-footer"><h4>FIRMAS</h4>${renderTablaFirmas(acta.firmantes)}<div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion();  setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
 }
 
@@ -3516,7 +3516,7 @@ function generarActaReunion(){
     <div class="print-footer"><div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion();  setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
 }
 
