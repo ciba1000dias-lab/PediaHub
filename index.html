@@ -964,7 +964,7 @@ body{padding:0!important}
     <h3>ℹ️ Más información</h3>
     <p><b>Hub HPJRM v6.2</b></p>
     <p>Hub del Jefe de Servicio de Pediatría del Hospital Pediátrico Docente José Ramón Martínez Álvarez, Guanajay, Cuba.</p>
-    <p>👶🏥 🇨🇺 · Guardianes de la salud de los niños artemiseños</p>
+    <p>👶🏥 🇨🇺 · Guardianes de la Salud de los niños Artemiseños</p>
     <p style="font-size:.85em;color:var(--txt2)">Aplicación 100% offline. Los datos se almacenan únicamente en su dispositivo.</p>
     <p style="font-size:.85em;color:var(--txt2)">Licencia: CC BY-NC 4.0</p>
   </div>
@@ -2364,7 +2364,7 @@ function generarMensajeWhatsApp(){
   msg += `• Puntualidad en la entrega de guardia\n`;
   msg += `• Revisar historias clínicas al ingreso\n`;
   msg += `• Reportar incidencias al jefe de guardia\n`;
-  msg += `\nGuardianes de la salud de los niños artemiseños 🧒💙`;
+  msg += `\nGuardianes de la Salud de los niños Artemiseños 🧒💙`;
   $('g_msgWrap').innerHTML = `<div class="alert"><strong>Mensaje generado</strong><textarea id="g_msgText" style="min-height:240px;margin-top:6px">${esc(msg)}</textarea>
     <div class="btn-group"><button class="btn verde" onclick="copiarTexto('g_msgText')">📋 Copiar</button>
     <button class="btn cyan" onclick="abrirCompartir('guardias', document.getElementById('g_msgText').value)">📤 Compartir</button></div></div>`;
@@ -2834,7 +2834,7 @@ function generarReporteFugas(){
       <div class="print-firma"><div class="f"><div class="line"></div>${esc(state.config.jefe||'Dr. Rodney Jáuregui Alonso')}<br><span style="font-size:7.5pt">${esc(state.config.cargo||'Jefe del Servicio de Pediatría')}</span></div></div>
       <div style="margin-top:10px">Dado en ${esc(state.config.ciudad||'Guanajay')}, a ${fmtD(hoyISO())}</div>
     </div>
-    <div class="print-colophon">HPJRM 👶🏥 🇨🇺 · Guardianes de la salud de los niños artemiseños</div>
+    <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
 }
@@ -2978,7 +2978,7 @@ function generarActaFarmacologia(){
       </div>
       <div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div>
     </div>
-    <div class="print-colophon">HPJRM 👶🏥 🇨🇺 · Guardianes de la salud de los niños artemiseños</div>
+    <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
@@ -3084,7 +3084,7 @@ function generarActaMorbilidad(){
       </div>
       <div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div>
     </div>
-    <div class="print-colophon">HPJRM 👶🏥 🇨🇺 · Guardianes de la salud de los niños artemiseños</div>
+    <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
@@ -3191,7 +3191,7 @@ function generarActaMortalidad(){
       </div>
       <div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div>
     </div>
-    <div class="print-colophon">HPJRM 👶🏥 🇨🇺 · Guardianes de la salud de los niños artemiseños</div>
+    <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
@@ -3275,7 +3275,7 @@ function generarActaCasos(){
       </div>
       <div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div>
     </div>
-    <div class="print-colophon">HPJRM 👶🏥 🇨🇺 · Guardianes de la salud de los niños artemiseños</div>
+    <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
@@ -3330,7 +3330,7 @@ function generarActaCalidad(){
       </div>
       <div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div>
     </div>
-    <div class="print-colophon">HPJRM 👶🏥 🇨🇺 · Guardianes de la salud de los niños artemiseños</div>
+    <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
@@ -3499,7 +3499,7 @@ function generarActaReunion(){
       <table class="print-table">${filas.map(f=>`<tr>${f.map(p=>`<td style="height:34px">${esc(p)}<br><span style="font-size:7pt">Firma</span></td>`).join('')}${'<td></td>'.repeat(nCols-f.length)}</tr>`).join('')}</table>
     </div>
     <div class="print-footer"><div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
-    <div class="print-colophon">HPJRM 👶🏥 🇨🇺 · Guardianes de la salud de los niños artemiseños</div>
+    <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
