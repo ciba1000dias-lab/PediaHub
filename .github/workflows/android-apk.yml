@@ -2,7 +2,7 @@ name: Construir APK de PediaHub
 
 on:
   push:
-    branches: ["android-apk-stabilization"]
+    branches: ["main", "android-apk-stabilization"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
