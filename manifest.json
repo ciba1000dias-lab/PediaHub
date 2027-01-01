@@ -1,0 +1,12 @@
+{
+  "name": "HPJRM Hub 5.0",
+  "short_name": "HPJRM Hub",
+  "description": "Herramienta privada de gestión del Servicio de Pediatría del HPJRM.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f8fa",
+  "theme_color": "#0b3d91",
+  "lang": "es"
+}
