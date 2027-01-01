@@ -2683,7 +2683,7 @@ function prepararTablasImpresion(root=document.getElementById('printArea')){
 async function hpjrmPrint(name='Documento HPJRM'){
   if(window.HPJRMPrinter?.printWebView){
     try{await window.HPJRMPrinter.printWebView({name});return;}
-    catch(e){console.error('Error en impresión nativa',e);toast('No fue posible abrir la impresión nativa','err');return;}
+    catch(e){console.error('Error en impresión nativa',e);toast('Impresión nativa no disponible; se intentará la impresión del navegador','warn');window.print();return;}
   }
   window.print();
 }
@@ -4015,8 +4015,8 @@ async function mpPrint(id){
   <footer class="print-footer">Documento generado desde registros locales de PediaRegistro. Verificar la información antes de su utilización clínica.</footer>
   <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div></main></body></html>`;
   if(window.HPJRMPrinter?.printHtml){
-    await window.HPJRMPrinter.printHtml({html});
-    return;
+    try{await window.HPJRMPrinter.printHtml({html});return;}
+    catch(e){console.warn('No se pudo imprimir con el servicio nativo',e);}
   }
   const w=window.open('','_blank');
   if(!w){alert('Permite ventanas emergentes para generar el informe.');return;}
