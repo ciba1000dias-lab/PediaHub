@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HPJRM">
+<link rel="icon" type="image/svg+xml" href="./logo-hpjrm.svg">
+<link rel="apple-touch-icon" href="./logo-hpjrm.svg">
 <link rel="manifest" href="manifest.json">
 <title>Hub HPJRM · Jefe de Pediatría</title>
 <style>
@@ -231,8 +233,8 @@ body{padding:0!important}
 .hp-shell{height:100dvh;min-height:0;display:grid;grid-template-columns:254px minmax(0,1fr);overflow:hidden;background:#f2f5f8}
 .hp-sidebar{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(180deg,#102e45,#173f56 65%,#123448);color:#eaf2f7;padding:22px 13px 16px;display:flex;flex-direction:column;gap:3px;scrollbar-width:thin;scrollbar-color:#527086 transparent}
 .hp-brand{display:flex;align-items:center;gap:11px;padding:4px 9px 24px}
-.hp-brand-mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#d9eee9,#83c8bd);color:#143f51;display:grid;place-items:center;font-weight:900;font-size:16px;box-shadow:0 8px 18px #071f2c55}
-.hp-brand-mark span{color:#16877f}
+.hp-brand-mark{width:46px;height:46px;flex:0 0 46px;border-radius:12px;background:#fff;display:grid;place-items:center;overflow:hidden;box-shadow:0 8px 18px #071f2c55}
+.hp-brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
 .hp-brand strong{display:block;font-size:16px;letter-spacing:1.4px;color:#fff}
 .hp-brand small{display:block;margin-top:2px;font-size:10px;color:#a9c0ce;letter-spacing:.5px}
 .hp-side-caption{font-size:9px;font-weight:800;letter-spacing:1.4px;color:#83a5b7;padding:15px 10px 6px}
@@ -281,7 +283,7 @@ body{padding:0!important}
 .hp-welcome h1{font-size:clamp(25px,3vw,34px);letter-spacing:-.8px;margin:0 0 9px;color:#fff}
 .hp-welcome #inicioSaludo{font-size:12px;color:#d6e8ec;line-height:1.6}
 .hp-welcome-emblem{z-index:1;width:92px;height:92px;border:1px solid #ffffff42;border-radius:25px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#ffffff14;transform:rotate(7deg);box-shadow:inset 0 1px #ffffff35}
-.hp-welcome-emblem span{font-size:27px;font-weight:900;letter-spacing:-2px}.hp-welcome-emblem small{font-size:10px;letter-spacing:3px}
+.hp-welcome-emblem img{width:66px;height:66px;object-fit:contain;border-radius:13px;box-shadow:0 4px 14px #071f2c20}
 .hp-kpi-head{display:flex;align-items:end;justify-content:space-between;margin:0 1px 10px}
 .hp-kpi-head h2{font-size:17px;margin:0;color:#1c3b50}
 .hp-live{font-size:10px;color:#78909c;display:flex;align-items:center;gap:6px}
@@ -556,7 +558,7 @@ body{padding:0!important}
 <div class="hp-shell">
   <aside class="hp-sidebar" id="hpSidebar">
     <div class="hp-brand">
-      <div class="hp-brand-mark">H<span>+</span></div>
+      <div class="hp-brand-mark"><img src="./logo-hpjrm.svg" alt="Emblema institucional HPJRM"></div>
       <div><strong>HPJRM</strong><small>Centro de mando</small></div>
     </div>
     <div class="hp-side-caption">DIRECCIÓN DEL SERVICIO</div>
@@ -610,7 +612,7 @@ body{padding:0!important}
       <h1>Centro de mando</h1>
       <div id="inicioSaludo">Cargando información del servicio...</div>
     </div>
-    <div class="hp-welcome-emblem"><span>HP</span><small>JRM</small></div>
+    <div class="hp-welcome-emblem"><img src="./logo-hpjrm.svg" alt="Emblema HPJRM"></div>
   </div>
   <div id="inicioBorrador"></div>
   <div class="hp-kpi-head"><div><span class="hp-eyebrow">VISIÓN GENERAL</span><h2>Indicadores del servicio</h2></div><span class="hp-live"><i></i> Datos locales</span></div>
