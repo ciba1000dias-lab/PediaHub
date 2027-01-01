@@ -2,11 +2,10 @@ import { mkdir, copyFile, readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import sharp from 'sharp';
 import { build } from 'esbuild';
+import { fileURLToPath } from 'node:url';
 
-const root = process.cwd();
-const output = new URL('../www/', import.meta.url);
-const outDir = new URL('../www', import.meta.url);
-const assetsDir = new URL('../assets', import.meta.url);
+const outDir = fileURLToPath(new URL('../www', import.meta.url));
+const assetsDir = fileURLToPath(new URL('../assets', import.meta.url));
 const source = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 // Compile every inline script without executing it. This catches syntax errors before packaging.
@@ -24,16 +23,16 @@ for (const file of ['index.html', 'manifest.json', 'sw.js', 'logo-hpjrm-original
 }
 
 // Los iconos se generan a partir del emblema institucional original, sin redibujarlo.
-const logo = new URL('../logo-hpjrm-original.jpg', import.meta.url);
+const logo = fileURLToPath(new URL('../logo-hpjrm-original.jpg', import.meta.url));
 const background = { r: 11, g: 61, b: 145, alpha: 1 };
 for (const size of [192, 512]) {
   await sharp(logo).resize(size, size, { fit: 'contain', background }).png()
     .toFile(new URL(`../www/app-icon-${size}.png`, import.meta.url));
 }
 await sharp(logo).resize(1024, 1024, { fit: 'contain', background }).png()
-  .toFile(new URL('../assets/icon-only.png', import.meta.url));
+  .toFile(fileURLToPath(new URL('../assets/icon-only.png', import.meta.url)));
 await sharp(logo).resize(2732, 2732, { fit: 'contain', background }).png()
-  .toFile(new URL('../assets/splash.png', import.meta.url));
+  .toFile(fileURLToPath(new URL('../assets/splash.png', import.meta.url)));
 
 await build({
   entryPoints: [new URL('../native-bridge-entry.js', import.meta.url).pathname],
@@ -41,7 +40,7 @@ await build({
   platform: 'browser',
   format: 'iife',
   target: ['es2020'],
-  outfile: new URL('../www/native-bridge.js', import.meta.url).pathname
+  outfile: fileURLToPath(new URL('../www/native-bridge.js', import.meta.url))
 });
 
 console.log(`PediaHub preparado: ${scripts.length} bloques JavaScript compilados y recursos locales copiados.`);
