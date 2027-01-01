@@ -2400,7 +2400,7 @@ function imprimirGuardias(){
     <div class="print-footer">Dado en ${esc(state.config.ciudad||'Guanajay')}, a ${fmtD(ini)}</div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
 }
 
 function renderPersonal(){
@@ -2640,6 +2640,27 @@ function initPamiActa(){
   if(!$('pa_hasta').value) $('pa_hasta').value=hoy;
   if(!$('pa_fecha').value) $('pa_fecha').value=hoy;
 }
+function prepararTablasImpresion(root=document.getElementById('printArea')){
+  if(!root)return;
+  root.querySelectorAll('table.print-table').forEach(table=>{
+    let head=table.querySelector(':scope > thead');
+    let body=table.querySelector(':scope > tbody');
+    if(!head){
+      const first=table.querySelector(':scope > tr, :scope > tbody > tr');
+      if(first&&first.querySelector('th')){
+        head=document.createElement('thead');
+        head.appendChild(first);
+        table.insertBefore(head,table.firstChild);
+      }
+    }
+    if(!body){
+      body=document.createElement('tbody');
+      [...table.children].filter(el=>el.tagName==='TR').forEach(row=>body.appendChild(row));
+      table.appendChild(body);
+    }
+  });
+}
+
 function generarActaPAMI(){
   const d1=$('pa_desde').value, d2=$('pa_hasta').value, fecha=$('pa_fecha').value;
   if(!d1||!d2||!fecha||d1>d2){toast('Revise las fechas del acta y del período','err');return;}
@@ -2677,7 +2698,7 @@ function generarActaPAMI(){
     </div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
 }
 
 function tabMedicamento(t){
@@ -2842,7 +2863,7 @@ function generarReporteFugas(){
     </div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
 }
 
 function renderFarmacologia(){
@@ -2986,7 +3007,7 @@ function generarActaFarmacologia(){
     </div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
 }
 function renderFmHist(){
@@ -3092,7 +3113,7 @@ function generarActaMorbilidad(){
     </div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
 }
 
@@ -3199,7 +3220,7 @@ function generarActaMortalidad(){
     </div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
 }
 
@@ -3283,7 +3304,7 @@ function generarActaCasos(){
     </div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
 }
 
@@ -3338,7 +3359,7 @@ function generarActaCalidad(){
     </div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
 }
 
@@ -3507,7 +3528,7 @@ function generarActaReunion(){
     <div class="print-footer"><div style="margin-top:10px">Dado en ${esc(acta.dado)}, a ${fmtD(acta.fechaActa)}</div></div>
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
-  $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
+  $('printArea').innerHTML=html; prepararTablasImpresion(); navigateTo('impresion'); setTimeout(()=>window.print(),350);
   toast('Acta guardada','ok');
 }
 
@@ -3911,7 +3932,40 @@ function mpRenderAdmissions(p){const name=document.getElementById('mpAdmissionPa
 
 async function mpAddAdmission(){if(!mpCurrent)return;const date=prompt('Fecha de ingreso (AAAA-MM-DD):',new Date().toISOString().slice(0,10));if(!date)return;const diagnosis=prompt('Diagnóstico de ingreso:');if(!diagnosis)return;const summary=prompt('Resumen, evolución o complicaciones (opcional):')||'';mpCurrent.admissions=mpCurrent.admissions||[];mpCurrent.admissions.push({id:crypto.randomUUID(),date,diagnosis,summary,createdAt:new Date().toISOString()});mpCurrent.updatedAt=new Date().toISOString();await mpPut(mpCurrent);mpRender(mpCurrent);mpRenderAdmissions(mpCurrent);}
 async function mpArchive(id){const p=await mpGet(id);p.status=p.status==='Archivado'?'Activo':'Archivado';await mpPut(p);mpCurrent=p;mpRender(p);mpRenderAdmissions(p);mpSearchPatients();}
-async function mpPrint(id){const p=await mpGet(id);if(!p)return;const a=(p.admissions||[]).map(x=>`<h3>${mpEsc(x.date)} · ${mpEsc(x.diagnosis)}</h3><p>${mpEsc(x.summary||'')}</p>`).join('')||'<p>Sin hospitalizaciones registradas.</p>';const w=window.open('','_blank');if(!w){alert('Permite ventanas emergentes para generar el informe.');return;}w.document.write(`<!doctype html><html lang="es"><meta charset="utf-8"><title>Ficha clínica HPJRM</title><style>body{font:14px Arial;margin:32px;color:#172536}h1,h2{color:#0b3d91}p{line-height:1.5}.meta{color:#536477;border-bottom:1px solid #ccd4df;padding-bottom:12px}</style><h1>PediaRegistro · HPJRM</h1><p class="meta">Hospital Pediátrico Docente José Ramón Martínez Álvarez · Informe generado ${new Date().toLocaleString('es')}</p><h2>${mpEsc(p.name)}</h2><p>HC: ${mpEsc(p.hc||'No consignada')} · Nacimiento: ${mpEsc(p.dob)} · Edad: ${mpEsc(mpAge(p.dob))} · Municipio: ${mpEsc(p.municipality||'No consignado')}</p><h2>Antecedentes</h2><p>${mpEsc(p.history||'Sin información')}</p><h2>Factores de riesgo</h2><p>${mpEsc(p.risks||'Sin información')}</p><h2>Hospitalizaciones en HPJRM</h2>${a}<hr><small>Documento generado desde registros locales. Verificar antes de su uso clínico.</small><script>window.onload=()=>window.print()<\/script></html>`);w.document.close();}
+async function mpPrint(id){
+  const p=await mpGet(id);if(!p)return;
+  const admissions=(p.admissions||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const episodes=admissions.map(x=>`<section class="episode"><h3>${mpEsc(x.date)} · ${mpEsc(x.diagnosis)}</h3><p>${mpEsc(x.summary||'Sin resumen de evolución consignado.')}</p></section>`).join('')||'<p>Sin hospitalizaciones registradas.</p>';
+  const w=window.open('','_blank');
+  if(!w){alert('Permite ventanas emergentes para generar el informe.');return;}
+  const issued=new Date().toLocaleString('es');
+  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ficha clínica · HPJRM</title>
+  <style>
+  @page{size:letter;margin:16mm 15mm 17mm}*{box-sizing:border-box}
+  body{font:9.5pt/1.45 Arial,Helvetica,sans-serif;margin:0;color:#171717;background:#fff}
+  .print-doc{width:100%}.print-header{position:relative;display:block;text-align:center;border-bottom:2px solid #183d55;padding:4px 8px 12px 88px;min-height:82px;margin-bottom:15px}
+  .seal{position:absolute;left:8px;top:5px;width:68px;height:68px;object-fit:contain}.institution{text-align:center}
+  .h1{font-size:11.5pt;line-height:1.25;color:#173c53;font-weight:700;text-transform:uppercase;letter-spacing:.2px}
+  .h2{font-size:8.8pt;line-height:1.35;color:#303b43;margin-top:3px}.report-title{font-size:10.5pt;font-weight:700;letter-spacing:.3px;margin-top:8px}
+  .code{font-size:8pt;color:#46535b;margin-top:5px}h2{font-size:9pt;background:#e9eef2;color:#173c53;border-left:3px solid #315e78;padding:5px 8px;margin:13px 0 6px;break-after:avoid}
+  h3{font-size:9pt;color:#173c53;margin:8px 0 4px}p{margin:4px 0;overflow-wrap:anywhere}
+  .meta{font-size:8.5pt;border:1px solid #aeb9c1;padding:7px 9px}.episode{margin:8px 0;padding-bottom:6px;border-bottom:1px solid #d7dfe4;break-inside:avoid-page}
+  .print-footer{margin-top:22px;padding-top:9px;border-top:1px solid #7c878e;text-align:center;font-size:8pt}
+  .print-colophon{text-align:center;font-size:7.5pt;color:#4f5b62;margin-top:9px}
+  @media print{thead{display:table-header-group}tr,.episode,.print-footer{break-inside:avoid-page;page-break-inside:avoid}h2{break-after:avoid-page}}
+  </style></head><body><main class="print-doc"><header class="print-header">
+  <img class="seal" src="./logo-hpjrm-original.jpg" alt="Emblema institucional"><div class="institution">
+  <div class="h1">Hospital Pediátrico Docente José Ramón Martínez Álvarez</div><div class="h2">Guanajay · Artemisa · Cuba</div><div class="h2">Servicio de Pediatría</div>
+  <div class="report-title">FICHA CLÍNICA PEDIÁTRICA · INFORME INDIVIDUAL</div><div class="code">PediaRegistro · Emitido: ${issued}</div></div></header>
+  <h2>IDENTIFICACIÓN DEL PACIENTE</h2><div class="meta"><b>Nombre:</b> ${mpEsc(p.name)}<br><b>Historia clínica:</b> ${mpEsc(p.hc||'No consignada')}<br>
+  <b>Fecha de nacimiento:</b> ${mpEsc(p.dob)} · <b>Edad:</b> ${mpEsc(mpAge(p.dob))}<br><b>Municipio:</b> ${mpEsc(p.municipality||'No consignado')} · <b>Estado:</b> ${mpEsc(p.status||'Activo')}</div>
+  <h2>ANTECEDENTES RELEVANTES</h2><p>${mpEsc(p.history||'Sin información registrada.')}</p>
+  <h2>FACTORES DE RIESGO</h2><p>${mpEsc(p.risks||'Sin información registrada.')}</p>
+  <h2>HOSPITALIZACIONES EN HPJRM</h2>${episodes}
+  <footer class="print-footer">Documento generado desde registros locales de PediaRegistro. Verificar la información antes de su utilización clínica.</footer>
+  <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div></main><script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.close();
+}
 async function mpExport(){if(!mpReady)return;const data=await mpAll();const blob=new Blob([JSON.stringify({schema:'hpjrm-memoria-pediatrica',version:1,exportedAt:new Date().toISOString(),patients:data},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='respaldo-pediaregistro-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);document.getElementById('mpBackupMsg').textContent=`Respaldo exportado: ${data.length} registro(s).`}
 async function mpImport(e){const f=e.target.files?.[0];if(!f)return;try{const x=JSON.parse(await f.text());if(x.schema!=='hpjrm-memoria-pediatrica'||!Array.isArray(x.patients))throw Error('Formato no reconocido');if(!confirm(`Se incorporarán ${x.patients.length} registros. Los registros con el mismo identificador serán actualizados. ¿Continuar?`))return;for(const p of x.patients){if(!p.id||!p.name||!p.dob)continue;await mpPut(p)}await mpSearchPatients();document.getElementById('mpBackupMsg').textContent=`Importación completada: ${x.patients.length} registro(s) procesados.`;}catch(err){alert('No se pudo importar: archivo inválido o incompatible.')}finally{e.target.value=''}}
 </script>
