@@ -1979,7 +1979,7 @@ function renderPaso5(r){
     <div class="field"><label>Recomendaciones</label><textarea onchange="calSet('recomendaciones',this.value)">${esc(c.recomendaciones||'')}</textarea></div>
     <div class="field"><label>Revisor</label><input id="cal_revisor" value="${esc(c.revisor||state.config.jefe||'Dr. Rodney Jáuregui Alonso')}" onchange="calSet('revisor',this.value)"></div>
     <div class="field"><label>Cargo</label><input value="${esc(c.cargo||state.config.cargo||'Especialista de 1er Grado en Pediatría. Jefe del Servicio de Pediatría')}" onchange="calSet('cargo',this.value)"></div>
-    <div class="field"><label>Institución</label><input value="${esc(c.institucion||state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}" onchange="calSet('institucion',this.value)"></div>
+    <div class="field"><label>Institución</label><input value="${esc(c.institucion||state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez Álvarez')}" onchange="calSet('institucion',this.value)"></div>
     <div id="f_alertasRuta"></div>
     <div class="btn-group" style="margin-top:16px;flex-wrap:wrap">
       <button class="btn gris" onclick="irASeccion(4)">← Atrás</button>
@@ -2378,7 +2378,7 @@ function imprimirGuardias(){
     ${dias.map(d=>`<tr><td>${d.fecha.toLocaleDateString('es-ES',{weekday:'long'})}</td><td>${fmtD(d.fecha.toISOString().slice(0,10))}</td><td>${EMOJI_EQUIPO[d.eq]} Equipo ${d.eq}</td></tr>`).join('')}
     </table></div>
     <div class="print-footer">Dado en ${esc(state.config.ciudad||'Guanajay')}, a ${fmtD(ini)}</div>
-    <div class="print-colophon">HPJRM 👶🏥 🇨🇺 · Guardianes de la salud de los niños artemiseños</div>
+    <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
 }
