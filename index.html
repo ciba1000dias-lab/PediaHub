@@ -1641,18 +1641,20 @@ function renderAuditor(){
   const cont = $('auditorContenido');
   if(!r){ cont.innerHTML = '<div class="card"><h3>📋 Auditor de HC</h3><p>No hay auditoría activa.</p><button class="btn block" onclick="nuevaAuditoria()">➕ Nueva auditoría</button></div>'; return; }
   cont.innerHTML = renderPaso(state.seccionActual, r);
-  /* Poblar select provincia */
+  /* Poblar provincia y municipio sin modificar el estado durante el render. */
   const provSel = $('f_provincia');
   if(provSel){
     provSel.innerHTML='<option value="">—</option>';
     PROVINCIAS.forEach(p=>provSel.add(new Option(p,p)));
-    if(r.general.provincia){ provSel.value=r.general.provincia; cargarMunicipios(); }
+    provSel.value=r.general?.provincia||'';
   }
   const munSel = $('f_municipio');
-  if(munSel && r.general.provincia==='Artemisa'){
+  if(munSel){
     munSel.innerHTML='<option value="">—</option>';
-    MUNICIPIOS_ARTEMISA.forEach(m=>munSel.add(new Option(m,m)));
-    if(r.general.municipio) munSel.value=r.general.municipio;
+    if((r.general?.provincia||'')==='Artemisa'){
+      MUNICIPIOS_ARTEMISA.forEach(m=>munSel.add(new Option(m,m)));
+    }
+    munSel.value=r.general?.municipio||'';
   }
 }
 
@@ -1739,8 +1741,8 @@ function eliminarUbicacion(i){ state.revisionActual.ubicaciones.splice(i,1); tou
 function uSet(i,k,v){ state.revisionActual.ubicaciones[i][k]=v; touchRevision(); }
 function uSetSala(i,v){ state.revisionActual.ubicaciones[i].sala=v; state.revisionActual.ubicaciones[i].cama=''; renderAuditor(); }
 function fSet(k,v){ if(!state.revisionActual) return; state.revisionActual.general=state.revisionActual.general||{}; state.revisionActual.general[k]=v; touchRevision(); }
-function calcIniciales(){ const v=$('f_nombre').value; const ini=generarIniciales(v); $('f_siglas').value=ini; state.revisionActual.general.siglas=ini; }
-function calcNHC(){ const v=$('f_fnac').value; const hc=generarNHC(v); $('f_hc').value=hc; state.revisionActual.general.hc=hc; }
+function calcIniciales(){ const v=$('f_nombre').value; const ini=generarIniciales(v); $('f_siglas').value=ini; state.revisionActual.general.siglas=ini; touchRevision(); }
+function calcNHC(){ const v=$('f_fnac').value; const hc=generarNHC(v); $('f_hc').value=hc; state.revisionActual.general.hc=hc; touchRevision(); }
 function cargarMunicipios(){
   const p=$('f_provincia').value; const m=$('f_municipio'); m.innerHTML='<option value="">—</option>';
   if(p==='Artemisa'){
