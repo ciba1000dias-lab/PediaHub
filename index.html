@@ -754,17 +754,22 @@ body{padding:0!important}
 
 <section class="view" id="view-pami-acta">
   <div class="card rosa">
-    <h3>📄 Acta semanal PAMI</h3>
+    <h3>Acta semanal PAMI</h3>
     <div class="row">
       <div class="field"><label>Período desde</label><input type="date" id="pa_desde"></div>
       <div class="field"><label>Período hasta</label><input type="date" id="pa_hasta"></div>
     </div>
     <div class="grid2">
-      <div class="field"><label>Dado en</label><input id="pa_lugar" value="Guanajay"></div>
-      <div class="field"><label>Fecha acta</label><input type="date" id="pa_fecha"></div>
+      <div class="field"><label>Lugar de emisión</label><input id="pa_lugar" value="Guanajay"></div>
+      <div class="field"><label>Fecha del acta</label><input type="date" id="pa_fecha"></div>
     </div>
     <div class="field"><label>Hora de corte</label><input id="pa_hora" value="11:00 AM"></div>
-    <button class="btn rosa block" onclick="generarActaPAMI()">📄 Generar acta PDF</button>
+    <div class="divider"></div>
+    <h4>Responsables y firmas</h4>
+    <div class="field"><label>Preside la reunión</label><input id="pa_preside" placeholder="Nombre y cargo"></div>
+    <div class="field"><label>Secretario/a del acta</label><input id="pa_secretario" placeholder="Nombre y cargo"></div>
+    <div class="field"><label>Responsable del seguimiento</label><input id="pa_responsable" placeholder="Nombre y cargo"></div>
+    <button class="btn rosa block" onclick="generarActaPAMI()">Generar acta PDF</button>
   </div>
 </section>
 
@@ -1308,14 +1313,13 @@ function generarCodigoUnico(fnac,frev,ini){
   let i=2; while(existentes.includes(base+'-'+i)) i++;
   return base+'-'+i;
 }
-function generarNumeroActa(fecha){
+function generarNumeroActa(fecha, tipo='ACTA'){
   const d = fecha ? new Date(fecha+'T00:00:00') : new Date();
-  const dd=String(d.getDate()).padStart(2,'0');
-  const mm=String(d.getMonth()+1).padStart(2,'0');
-  const yy=String(d.getFullYear()).slice(2);
-  const hh=String(d.getHours()).padStart(2,'0');
-  const mi=String(d.getMinutes()).padStart(2,'0');
-  return `ACTA-${dd}${mm}${yy}-${hh}${mi}`;
+  const yy=String(d.getFullYear());
+  const pref=String(tipo||'ACTA').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
+  const registros=Array.isArray(state.actasPAMI)?state.actasPAMI:[];
+  const usados=registros.filter(x=>String(x.numero||'').startsWith(pref+'-'+yy+'-')).length;
+  return `${pref}-${yy}-${String(usados+1).padStart(4,'0')}`;
 }
 function calcularEdadTexto(fnac, ref){
   if(!fnac) return '—';
@@ -2621,30 +2625,41 @@ function initPamiActa(){
   if(!$('pa_fecha').value) $('pa_fecha').value=hoy;
 }
 function generarActaPAMI(){
-  const d1=$('pa_desde').value, d2=$('pa_hasta').value;
+  const d1=$('pa_desde').value, d2=$('pa_hasta').value, fecha=$('pa_fecha').value;
+  if(!d1||!d2||!fecha||d1>d2){toast('Revise las fechas del acta y del período','err');return;}
   const list=state.pami.filter(l=>(l.fIngreso||'')>=d1 && (l.fIngreso||'')<=d2);
   const porMun={};
   list.forEach(l=>{ const m=l.municipio||'Sin municipio'; porMun[m]=(porMun[m]||0)+1; });
+  const numero=generarNumeroActa(fecha,'PAMI');
+  const preside=$('pa_preside').value.trim(), secretario=$('pa_secretario').value.trim(), responsable=$('pa_responsable').value.trim();
+  const registro={id:'pami-acta-'+Date.now(),numero,fecha,desde:d1,hasta:d2,lugar:$('pa_lugar').value,
+    hora:$('pa_hora').value,preside,secretario,responsable,creado:new Date().toISOString()};
+  state.actasPAMI.push(registro); guardarDatos();
+  const firma=(nombre,cargo)=>`<div class="f"><div class="line"></div><b>${esc(nombre||'')}</b><br><span>${esc(cargo)}</span></div>`;
   const html=`<div class="print-doc">
-    <div class="print-header"><div class="h1">${esc(state.config.hospital||'Hospital Pediátrico Docente José Ramón Martínez')}</div>
-    <div class="h2">Servicio de Pediatría · PAMI · 👶🏥 🇨🇺</div>
-    <div class="h2" style="font-weight:700">ACTA SEMANAL DE PAMI</div>
-    <div class="code">${generarNumeroActa($('pa_fecha').value)} · Período: ${fmtD(d1)} al ${fmtD(d2)} · Corte: ${esc($('pa_hora').value)}</div></div>
+    <div class="print-header">
+      <div class="seal"><img src="./logo-hpjrm-original.jpg" alt="Emblema institucional"></div>
+      <div class="institution"><div class="h1">Hospital Pediátrico Docente José Ramón Martínez Álvarez</div>
+      <div class="h2">Guanajay · Artemisa · Cuba</div>
+      <div class="h2">Servicio de Pediatría</div>
+      <div class="report-title">ACTA SEMANAL DE PAMI</div>
+      <div class="code">${esc(numero)} · Período: ${fmtD(d1)} al ${fmtD(d2)} · Corte: ${esc($('pa_hora').value)}</div></div>
+    </div>
     <div class="print-section"><h4>ANÁLISIS ESTADÍSTICO</h4>
       <div class="print-mini"><b>Total de lactantes:</b> ${list.length}</div>
-      <div class="print-mini"><b>Menores de 1 mes:</b> ${list.filter(l=>calcularEdadMeses(l.fNac)<1).length} · <b>&lt;3 meses:</b> ${list.filter(l=>calcularEdadMeses(l.fNac)<3).length} · <b>&lt;6 meses:</b> ${list.filter(l=>calcularEdadMeses(l.fNac)<6).length}</div>
+      <div class="print-mini"><b>Menores de 1 mes:</b> ${list.filter(l=>calcularEdadMeses(l.fNac)<1).length} · <b>Menores de 3 meses:</b> ${list.filter(l=>calcularEdadMeses(l.fNac)<3).length} · <b>Menores de 6 meses:</b> ${list.filter(l=>calcularEdadMeses(l.fNac)<6).length}</div>
       <div class="print-mini"><b>Distribución por municipio:</b> ${Object.entries(porMun).map(([k,v])=>`${esc(k)}: ${v}`).join(' · ')||'—'}</div>
     </div>
     <div class="print-section"><h4>LISTADO DE LACTANTES</h4>
-      <table class="print-table"><tr><th>Nombre</th><th>HC</th><th>Edad</th><th>Ingreso</th><th>Municipio</th><th>Dx</th><th>Ubicación</th></tr>
+      <table class="print-table"><tr><th>Nombre</th><th>HC</th><th>Edad</th><th>Ingreso</th><th>Municipio</th><th>Diagnóstico</th><th>Ubicación</th></tr>
       ${list.map(l=>`<tr><td>${esc(l.nombre)}</td><td>${esc(l.hc)}</td><td>${esc(calcularEdadTexto(l.fNac))}</td><td>${fmtD(l.fIngreso)}</td><td>${esc(l.municipio||'—')}</td><td>${esc(l.dx)}</td><td>${esc(l.sala||'—')}/${esc(l.cama||'—')}</td></tr>`).join('')||'<tr><td colspan="7">Sin lactantes en el período</td></tr>'}
       </table>
     </div>
-    <div class="print-footer">
-      <div class="print-firma"><div class="f"><div class="line"></div>${esc(state.config.jefe||'Dr. Rodney Jáuregui Alonso')}<br><span style="font-size:7.5pt">${esc(state.config.cargo||'Jefe del Servicio de Pediatría')}</span></div></div>
-      <div style="margin-top:10px">Dado en ${esc($('pa_lugar').value)}, a ${fmtD($('pa_fecha').value)}</div>
+    <div class="print-section"><h4>RESPONSABLES Y VALIDACIÓN</h4>
+      <div class="print-firma">${firma(preside,'Preside la reunión')}${firma(secretario,'Secretario/a del acta')}${firma(responsable,'Responsable del seguimiento')}</div>
+      <div style="margin-top:14px">Dado en ${esc($('pa_lugar').value)}, a ${fmtD(fecha)}.</div>
     </div>
-    <div class="print-colophon">HPJRM 👶🏥 🇨🇺 · Guardianes de la salud de los niños artemiseños</div>
+    <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; navigateTo('impresion'); setTimeout(()=>window.print(),350);
 }
