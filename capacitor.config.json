@@ -1,0 +1,12 @@
+{
+  "appId": "cu.hpjrm.pediahub",
+  "appName": "PediaHub",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
