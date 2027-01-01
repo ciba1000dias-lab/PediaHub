@@ -633,6 +633,20 @@ body{padding:0!important}
   .hp-topbar{padding-left:9px;padding-right:9px}
 }
 
+/* Dashboard ejecutivo: accesos prioritarios y llamada de guardia */
+.hp-duty-card{position:relative;overflow:hidden;margin:0 0 16px;padding:19px;border-radius:19px;color:#fff;background:linear-gradient(125deg,#123451 0%,#1d5871 62%,#267d7d 100%);box-shadow:0 12px 28px rgba(20,61,82,.2)}
+.hp-duty-card:after{content:"";position:absolute;width:190px;height:190px;border:1px solid rgba(255,255,255,.13);border-radius:50%;right:-62px;top:-86px;box-shadow:0 0 0 22px rgba(255,255,255,.035),0 0 0 48px rgba(255,255,255,.025);pointer-events:none}
+.hp-duty-top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:1}
+.hp-duty-kicker{font-size:10px;letter-spacing:1.1px;font-weight:850;color:#c8e6e7}.hp-duty-date{font-size:11px;color:#d9e9ef}
+.hp-duty-person{position:relative;z-index:1;margin:14px 0 13px}.hp-duty-person strong{display:block;font-size:clamp(23px,5vw,31px);line-height:1.1;letter-spacing:-.5px}.hp-duty-person small{display:block;margin-top:6px;color:#d8e9ed;font-size:12px}
+.hp-duty-actions{display:flex;gap:9px;flex-wrap:wrap;position:relative;z-index:1}.hp-duty-call{display:flex;align-items:center;justify-content:center;gap:9px;min-height:51px;padding:12px 18px;border-radius:12px;background:#fff;color:#176447;text-decoration:none;font-weight:850;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.12);flex:1 1 190px}
+.hp-duty-call.disabled{color:#526574;background:#e9eff2}.hp-duty-next{align-self:center;color:#e0eef0;font-size:11px}.hp-duty-note{position:relative;z-index:1;margin-top:10px;color:#d6e8eb;font-size:10px;line-height:1.4}
+.hp-priority-section{margin:5px 0 18px;padding:15px;border:1px solid #e1eaf0;border-radius:17px;background:linear-gradient(145deg,#fff,#f8fbfc);box-shadow:0 5px 18px rgba(24,58,78,.055)}.hp-priority-section .hp-panel-head{margin-bottom:12px}
+.hp-priority-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.hp-priority-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;min-height:148px;padding:14px 12px;border:1px solid #dfe8ed;border-radius:14px;background:#fff;color:#203d50;text-align:left;cursor:pointer;box-shadow:0 3px 10px rgba(23,57,78,.045);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.hp-priority-card:active{transform:scale(.98)}.hp-priority-card:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(23,57,78,.1);border-color:#9dbfc7}
+.hp-priority-icon{display:grid;place-items:center;width:43px;height:43px;border-radius:13px;font-size:24px;font-weight:800}.hp-priority-card strong{font-size:14px;line-height:1.2}.hp-priority-card small{font-size:10px;line-height:1.4;color:#6d8190}.hp-priority-go{margin-top:auto;font-size:10px;font-weight:800;color:#287a80}
+.hp-priority-memory .hp-priority-icon{background:#e8f2fb;color:#286c9a}.hp-priority-fugas .hp-priority-icon{background:#fff0ed;color:#c44f42}.hp-priority-auditor .hp-priority-icon{background:#e9f5f1;color:#237a67}
+@media(max-width:560px){.hp-priority-grid{grid-template-columns:1fr}.hp-priority-card{min-height:0;display:grid;grid-template-columns:48px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:12px}.hp-priority-icon{grid-row:1/3}.hp-priority-card strong{align-self:end}.hp-priority-card small{align-self:start}.hp-priority-go{display:none}.hp-duty-card{padding:16px}.hp-duty-next{width:100%}}
 </style>
 </head>
 <body>
@@ -698,6 +712,15 @@ body{padding:0!important}
     <div class="hp-welcome-emblem"><img src="./logo-hpjrm-original.jpg" alt="Emblema HPJRM"></div>
   </div>
   <div id="inicioBorrador"></div>
+  <div id="hpDutyCallCard"></div>
+  <section class="hp-priority-section">
+    <div class="hp-panel-head"><div><span class="hp-eyebrow">ACCESO INMEDIATO</span><h3>Módulos de uso frecuente</h3></div><span class="hp-panel-tag">Prioridad</span></div>
+    <div class="hp-priority-grid">
+      <button class="hp-priority-card hp-priority-memory" onclick="navigateTo('mp-pacientes')"><span class="hp-priority-icon">✚</span><strong>Memoria Pediátrica</strong><small>Pacientes, antecedentes y hospitalizaciones</small><span class="hp-priority-go">Abrir módulo →</span></button>
+      <button class="hp-priority-card hp-priority-fugas" onclick="navigateTo('fugas')"><span class="hp-priority-icon">↗</span><strong>Fugas hospitalarias</strong><small>Registro y seguimiento de eventos</small><span class="hp-priority-go">Abrir módulo →</span></button>
+      <button class="hp-priority-card hp-priority-auditor" onclick="navigateTo('auditor')"><span class="hp-priority-icon">▤</span><strong>Auditoría de HC</strong><small>Iniciar o continuar una revisión</small><span class="hp-priority-go">Abrir módulo →</span></button>
+    </div>
+  </section>
   <div class="hp-kpi-head"><div><span class="hp-eyebrow">VISIÓN GENERAL</span><h2>Indicadores del servicio</h2></div><span class="hp-live"><i></i> Datos locales</span></div>
   <div class="stat-grid hp-kpis" id="inicioStats"></div>
   <div class="hp-dashboard-grid">
@@ -1295,6 +1318,7 @@ body{padding:0!important}
       <input type="hidden" id="pers_editId">
       <div class="field"><label>Nombre y apellidos *</label><input id="pers_nombre"></div>
       <div class="field"><label>RP</label><input id="pers_rp"></div>
+      <div class="field"><label>Teléfono de contacto</label><input id="pers_telefono" type="tel" inputmode="tel" placeholder="+53..."></div>
       <div class="field"><label>Nivel</label>
         <select id="pers_nivel">
           <option>Especialista en Pediatría</option><option>Especialista en MGI</option><option>Especialista en Neonatología</option>
@@ -2475,17 +2499,17 @@ function renderPersonal(){
       <button class="btn sm rojo" onclick="eliminarPersonal('${p.id}')">🗑️</button>
     </div>`).join('') : '<div class="alert">No hay personal registrado.</div>';
 }
-function abrirModalPersonal(){ $('persModalTitulo').textContent='Añadir personal'; $('pers_editId').value=''; $('pers_nombre').value=''; $('pers_rp').value=''; abrirModal('modalPersonalInd'); }
+function abrirModalPersonal(){ $('persModalTitulo').textContent='Añadir personal'; $('pers_editId').value=''; $('pers_nombre').value=''; $('pers_rp').value=''; $('pers_telefono').value=''; abrirModal('modalPersonalInd'); }
 function editarPersonal(id){
   const p=state.personal.find(x=>x.id===id); if(!p) return;
   $('persModalTitulo').textContent='Editar personal'; $('pers_editId').value=id;
-  $('pers_nombre').value=p.nombre||''; $('pers_rp').value=p.rp||''; $('pers_nivel').value=p.nivel||'Especialista en Pediatría'; $('pers_equipo').value=p.equipo||'';
+  $('pers_nombre').value=p.nombre||''; $('pers_rp').value=p.rp||''; $('pers_telefono').value=p.telefono||''; $('pers_nivel').value=p.nivel||'Especialista en Pediatría'; $('pers_equipo').value=p.equipo||'';
   abrirModal('modalPersonalInd');
 }
 function guardarPersonal(){
   const id=$('pers_editId').value; const nombre=$('pers_nombre').value.trim();
   if(!nombre){ toast('Nombre requerido','err'); return; }
-  const data={nombre, rp:$('pers_rp').value.trim(), nivel:$('pers_nivel').value, equipo:$('pers_equipo').value};
+  const data={nombre, rp:$('pers_rp').value.trim(), telefono:$('pers_telefono').value.trim(), nivel:$('pers_nivel').value, equipo:$('pers_equipo').value};
   if(id){ Object.assign(state.personal.find(x=>x.id===id), data); }
   else state.personal.push({id:uuid(),...data});
   guardarClave(KEYS.personal, state.personal);
@@ -3886,10 +3910,24 @@ function hpBuildTrend(){
  });
  node.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Registros mensuales de auditorías, PAMI y fugas">${grid}${bars}${labels}</svg>`;
 }
+function hpRenderDutyCallCard(){
+ const node=$('hpDutyCallCard');if(!node)return;
+ const roster=['Duvania','Yanet','Meybel','Katisleydis'];
+ const now=new Date(),base=Date.UTC(2026,11,19),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+ const day=Math.floor((today-base)/86400000),idx=((day%4)+4)%4;
+ const personName=roster[idx],nextName=roster[(idx+1)%4];
+ const person=(state.personal||[]).find(p=>(p.nombre||'').toLocaleLowerCase('es').includes(personName.toLocaleLowerCase('es')));
+ const phone=(person?.telefono||'').trim(),dial=phone.replace(/[^0-9+]/g,'');
+ const date=now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+ const expired=today>Date.UTC(2027,2,1);
+ const call=dial?'<a class="hp-duty-call" href="tel:'+dial+'" aria-label="Llamar a '+personName+'">☎ &nbsp; LLAMAR A GUARDIA</a>':'<button class="hp-duty-call disabled" onclick="navigateTo(\'personal\')">＋ &nbsp; REGISTRAR TELÉFONO</button>';
+ node.innerHTML='<section class="hp-duty-card"><div class="hp-duty-top"><span class="hp-duty-kicker">GUARDIA MÉDICA · 24 HORAS</span><span class="hp-duty-date">'+date+'</span></div><div class="hp-duty-person"><strong>'+personName+'</strong><small>Responsable de guardia de hoy</small></div><div class="hp-duty-actions">'+call+'<span class="hp-duty-next">Próximo relevo: <b>'+nextName+'</b></span></div><div class="hp-duty-note">'+(expired?'La rotación de referencia requiere actualización. Revisa Guardias y rotaciones.':phone?'Contacto guardado en el directorio del personal.':'Añade el teléfono en Personal para activar la llamada directa.')+'</div></section>';
+}
 const hpLegacyRenderInicio=renderInicio;
 renderInicio=function(){
  hpLegacyRenderInicio();
  hpBuildTrend();
+ hpRenderDutyCallCard();
  if($('hpToday'))$('hpToday').textContent=new Date().toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 };
 document.addEventListener('DOMContentLoaded',()=>{
