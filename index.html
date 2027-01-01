@@ -240,6 +240,9 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
 .print-doc .print-table th{background:#edf1f4!important;color:#263d4c!important}
 .print-doc .print-footer{border-top:1px solid #7c878e;text-align:center}
 .print-doc .print-colophon{color:#4f5b62;font-style:normal;letter-spacing:.15px}
+.print-doc .print-header-real-logo:before{display:none}
+.print-doc .print-header-real-logo .seal{position:absolute;left:8px;top:5px;width:68px;height:68px}
+.print-doc .print-header-real-logo .seal img{display:block;width:68px;height:68px;object-fit:contain}
 
 /* HPJRM HUB 4.0 · arquitectura de centro de mando */
 :root{--hp-ink:#172d3d;--hp-muted:#718293;--hp-navy:#102f47;--hp-blue:#245d83;--hp-teal:#16877f;--hp-line:#e2e9ee;--hp-bg:#f2f5f8}
@@ -2637,7 +2640,7 @@ function generarActaPAMI(){
   state.actasPAMI.push(registro); guardarDatos();
   const firma=(nombre,cargo)=>`<div class="f"><div class="line"></div><b>${esc(nombre||'')}</b><br><span>${esc(cargo)}</span></div>`;
   const html=`<div class="print-doc">
-    <div class="print-header">
+    <div class="print-header print-header-real-logo">
       <div class="seal"><img src="./logo-hpjrm-original.jpg" alt="Emblema institucional"></div>
       <div class="institution"><div class="h1">Hospital Pediátrico Docente José Ramón Martínez Álvarez</div>
       <div class="h2">Guanajay · Artemisa · Cuba</div>
