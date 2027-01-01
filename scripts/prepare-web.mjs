@@ -22,16 +22,23 @@ for (const file of ['index.html', 'manifest.json', 'sw.js', 'logo-hpjrm-original
   await copyFile(new URL('../' + file, import.meta.url), new URL('../www/' + file, import.meta.url));
 }
 
-// Los iconos se generan a partir del emblema institucional original, sin redibujarlo.
-const logo = fileURLToPath(new URL('../logo-hpjrm-original.jpg', import.meta.url));
+// Icono de aplicación sobrio. El emblema institucional original se conserva sin modificar
+// dentro de la aplicación y en los documentos; no se fuerza su conversión si el JPEG está truncado.
+const iconSvg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" rx="176" fill="#0b3d91"/>
+  <rect x="68" y="68" width="888" height="888" rx="128" fill="none" stroke="#ffffff" stroke-opacity=".7" stroke-width="18"/>
+  <text x="512" y="480" text-anchor="middle" font-family="Arial, sans-serif" font-size="184" font-weight="700" letter-spacing="2" fill="#ffffff">HPJRM</text>
+  <path d="M250 565H774" stroke="#ffffff" stroke-opacity=".72" stroke-width="12" stroke-linecap="round"/>
+  <text x="512" y="680" text-anchor="middle" font-family="Arial, sans-serif" font-size="68" font-weight="600" letter-spacing="8" fill="#ffffff">PEDIATRÍA</text>
+</svg>`);
 const background = { r: 11, g: 61, b: 145, alpha: 1 };
 for (const size of [192, 512]) {
-  await sharp(logo,{failOn:'none'}).resize(size, size, { fit: 'contain', background }).png()
+  await sharp(iconSvg).resize(size, size).png()
     .toFile(fileURLToPath(new URL(`../www/app-icon-${size}.png`, import.meta.url)));
 }
-await sharp(logo,{failOn:'none'}).resize(1024, 1024, { fit: 'contain', background }).png()
+await sharp(iconSvg).resize(1024, 1024).png()
   .toFile(fileURLToPath(new URL('../assets/icon-only.png', import.meta.url)));
-await sharp(logo,{failOn:'none'}).resize(2732, 2732, { fit: 'contain', background }).png()
+await sharp(iconSvg).resize(2732, 2732, { fit: 'contain', background }).png()
   .toFile(fileURLToPath(new URL('../assets/splash.png', import.meta.url)));
 
 await build({
