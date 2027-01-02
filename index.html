@@ -803,7 +803,7 @@ body{padding:0!important}
 <section class="view" id="view-bitacora">
  <div class="hp-page-intro"><div class="hp-eyebrow">REGISTRO DE DIRECCIÓN</div><h1>Bitácora de jefatura</h1><p>Incidencias, decisiones y gestiones relevantes del Servicio de Pediatría.</p></div>
  <div class="card azul"><div class="grid2"><div class="field"><label>Fecha</label><input id="hpLogDate" type="date"></div><div class="field"><label>Categoría</label><select id="hpLogCategory"><option>Incidencia</option><option>Decisión</option><option>Gestión</option><option>Observación</option><option>Seguimiento</option></select></div></div><div class="field"><label>Asunto</label><input id="hpLogTitle" placeholder="Título breve"></div><div class="field"><label>Detalle</label><textarea id="hpLogBody" rows="4" placeholder="Describe el hecho, decisión o gestión..."></textarea></div><button class="btn verde" onclick="hpBitacoraAdd()">Guardar entrada</button></div>
- <div id="hpBitacoraList"></div>
+ <div id="hpBitacoraList"></div>\n <section class="card" style="margin-top:16px"><div class="hp-eyebrow">CONTROL Y TRAZABILIDAD</div><h2>Historial y recuperación</h2><p>Los cambios de agenda, acuerdos, bitácora y disponibilidad quedan registrados. Los elementos eliminados pueden restaurarse.</p><div id="hpMgmtRecovery"></div></section>
 </section>
 <section class="view" id="view-notificaciones">
   <div class="hp-page-intro"><div class="hp-eyebrow">ORGANIZACIÓN PERSONAL</div><h1>Centro de notificaciones</h1><p>Recordatorios locales para organizar la actividad del servicio.</p></div>
@@ -1624,7 +1624,7 @@ function navigateTo(v){
   if(v==='disponibilidad') hpRenderAvailability();
   if(v==='agenda-jefatura') hpRenderAgenda();
   if(v==='acuerdos') hpRenderAgreements();
-  if(v==='bitacora') hpRenderBitacora();
+  if(v==='bitacora'){hpRenderBitacora();hpRenderRecovery();}
   if(v==='pami') renderPAMI();
   if(v==='pami-acta') initPamiActa();
   if(v==='medicamentos') renderMedicamentos();
@@ -4510,7 +4510,14 @@ document.addEventListener('DOMContentLoaded',()=>{
 <script>
 const HP_MGMT_KEYS={agenda:'hpjrm_agenda_jefatura_v1',acuerdos:'hpjrm_acuerdos_v1',bitacora:'hpjrm_bitacora_v1',disponibilidad:'hpjrm_disponibilidad_v1'};
 function hpMgmtRead(k){try{const v=JSON.parse(localStorage.getItem(HP_MGMT_KEYS[k])||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
-function hpMgmtWrite(k,v){localStorage.setItem(HP_MGMT_KEYS[k],JSON.stringify(v))}
+const HP_MGMT_AUDIT='hpjrm_mgmt_audit_v1',HP_MGMT_TRASH='hpjrm_mgmt_trash_v1';
+function hpMgmtAuditRead(){try{const v=JSON.parse(localStorage.getItem(HP_MGMT_AUDIT)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+function hpMgmtAudit(action,kind,detail){const a=hpMgmtAuditRead();a.unshift({id:hpMgmtId(),at:new Date().toISOString(),action,kind,detail:String(detail||'')});localStorage.setItem(HP_MGMT_AUDIT,JSON.stringify(a.slice(0,200)))}
+function hpMgmtTrashRead(){try{const v=JSON.parse(localStorage.getItem(HP_MGMT_TRASH)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+function hpMgmtWrite(k,v){const before=hpMgmtRead(k);localStorage.setItem(HP_MGMT_KEYS[k],JSON.stringify(v));if(['agenda','acuerdos','bitacora','disponibilidad'].includes(k)){const action=v.length>before.length?'Registro añadido':v.length<before.length?'Registro eliminado':'Registro actualizado';hpMgmtAudit(action,k,'Elementos: '+before.length+' → '+v.length)}}
+function hpMgmtRemove(k,id){const a=hpMgmtRead(k),item=a.find(x=>String(x.id)===String(id));if(!item)return;const trash=hpMgmtTrashRead();trash.unshift({id:hpMgmtId(),kind:k,deletedAt:new Date().toISOString(),item});localStorage.setItem(HP_MGMT_TRASH,JSON.stringify(trash.slice(0,100)));hpMgmtWrite(k,a.filter(x=>String(x.id)!==String(id)));hpMgmtAudit('Enviado a papelera',k,item.title||item.nombre||item.date||id);hpRenderRecovery()}
+function hpMgmtRestore(id){const trash=hpMgmtTrashRead(),entry=trash.find(x=>x.id===id);if(!entry)return;const a=hpMgmtRead(entry.kind);if(a.some(x=>String(x.id)===String(entry.item.id))){toast('El elemento ya existe','warn');return}a.push(entry.item);hpMgmtWrite(entry.kind,a);localStorage.setItem(HP_MGMT_TRASH,JSON.stringify(trash.filter(x=>x.id!==id)));hpMgmtAudit('Elemento restaurado',entry.kind,entry.item.title||entry.item.nombre||entry.item.date||entry.item.id);hpRenderRecovery();if(entry.kind==='agenda')hpRenderAgenda();if(entry.kind==='acuerdos')hpRenderAgreements();if(entry.kind==='bitacora')hpRenderBitacora()}
+function hpRenderRecovery(){const box=$('hpMgmtRecovery');if(!box)return;const trash=hpMgmtTrashRead(),audit=hpMgmtAuditRead();box.innerHTML='<h3 style="margin:0 0 10px">Papelera recuperable ('+trash.length+')</h3>'+(trash.length?trash.map(x=>'<article class="card"><b>'+esc(x.item.title||x.item.nombre||x.item.date||'Registro')+'</b><div class="muted">'+esc(x.kind)+' · '+new Date(x.deletedAt).toLocaleString('es-ES')+'</div><button class="btn sm verde" onclick="hpMgmtRestore(\''+x.id+'\')">Restaurar</button></article>').join(''):'<div class="alert">No hay elementos eliminados.</div>')+'<h3 style="margin:18px 0 10px">Registro de cambios recientes</h3>'+(audit.length?audit.slice(0,50).map(x=>'<div class="mini-item"><div class="ico">↻</div><div class="body"><div class="t">'+esc(x.action)+' · '+esc(x.kind)+'</div><div class="s">'+esc(x.detail)+' · '+new Date(x.at).toLocaleString('es-ES')+'</div></div></div>').join(''):'<div class="alert">Aún no hay cambios registrados.</div>')}
 function hpMgmtToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function hpMgmtId(){return 'mg-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7)}
 function hpMgmtDate(s){if(!s)return 'Sin fecha';const d=new Date(s+'T12:00:00');return d.toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'})}
@@ -4521,7 +4528,7 @@ function hpAgendaAdd(){
  $('hpAgendaTitle').value='';$('hpAgendaOwner').value='';hpRenderAgenda();toast('Compromiso añadido','ok');
 }
 function hpAgendaToggle(id){const a=hpMgmtRead('agenda'),x=a.find(v=>v.id===id);if(x)x.done=!x.done;hpMgmtWrite('agenda',a);hpRenderAgenda()}
-function hpAgendaDelete(id){confirmar('¿Eliminar este compromiso?',()=>{hpMgmtWrite('agenda',hpMgmtRead('agenda').filter(x=>x.id!==id));hpRenderAgenda()})}
+function hpAgendaDelete(id){confirmar('¿Eliminar este compromiso?',()=>{hpMgmtRemove('agenda',id);hpRenderAgenda()})}
 function hpMgmtAlertSummary(){
  const today=hpMgmtToday(),agenda=hpMgmtRead('agenda'),agreements=hpMgmtRead('acuerdos'),vac=(state.vacaciones||[]);
  const overdueA=agenda.filter(x=>!x.done&&x.date<today),dueA=agenda.filter(x=>!x.done&&x.date>=today&&x.date<=hpMgmtOffset(today,7));
@@ -4547,7 +4554,7 @@ function hpAgreementAdd(){
  $('hpAgreementText').value='';$('hpAgreementSource').value='';$('hpAgreementOwner').value='';hpRenderAgreements();toast('Acuerdo registrado','ok');
 }
 function hpAgreementStatus(id,status){const a=hpMgmtRead('acuerdos'),x=a.find(v=>v.id===id);if(x)x.status=status;hpMgmtWrite('acuerdos',a);hpRenderAgreements()}
-function hpAgreementDelete(id){confirmar('¿Eliminar este acuerdo?',()=>{hpMgmtWrite('acuerdos',hpMgmtRead('acuerdos').filter(x=>x.id!==id));hpRenderAgreements()})}
+function hpAgreementDelete(id){confirmar('¿Eliminar este acuerdo?',()=>{hpMgmtRemove('acuerdos',id);hpRenderAgreements()})}
 function hpRenderAgreements(){
  const node=$('hpAgreementList');if(!node)return;const a=hpMgmtRead('acuerdos').sort((x,y)=>x.date.localeCompare(y.date));
  if(!$('hpAgreementDate').value)$('hpAgreementDate').value=hpMgmtToday();
@@ -4559,7 +4566,7 @@ function hpBitacoraAdd(){
  const a=hpMgmtRead('bitacora');a.push({id:hpMgmtId(),date,category,title,body,created:new Date().toISOString()});hpMgmtWrite('bitacora',a);
  $('hpLogTitle').value='';$('hpLogBody').value='';hpRenderBitacora();toast('Entrada guardada','ok');
 }
-function hpBitacoraDelete(id){confirmar('¿Eliminar esta entrada de la bitácora?',()=>{hpMgmtWrite('bitacora',hpMgmtRead('bitacora').filter(x=>x.id!==id));hpRenderBitacora()})}
+function hpBitacoraDelete(id){confirmar('¿Eliminar esta entrada de la bitácora?',()=>{hpMgmtRemove('bitacora',id);hpRenderBitacora()})}
 function hpRenderBitacora(){
  const node=$('hpBitacoraList');if(!node)return;if(!$('hpLogDate').value)$('hpLogDate').value=hpMgmtToday();
  const a=hpMgmtRead('bitacora').sort((x,y)=>y.date.localeCompare(x.date));
