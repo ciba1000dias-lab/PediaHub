@@ -641,6 +641,7 @@ body{padding:0!important}
 .hp-duty-person{position:relative;z-index:1;margin:14px 0 13px}.hp-duty-person strong{display:block;font-size:clamp(23px,5vw,31px);line-height:1.1;letter-spacing:-.5px}.hp-duty-person small{display:block;margin-top:6px;color:#d8e9ed;font-size:12px}
 .hp-duty-actions{display:flex;gap:9px;flex-wrap:wrap;position:relative;z-index:1}.hp-duty-call{display:flex;align-items:center;justify-content:center;gap:9px;min-height:51px;padding:12px 18px;border-radius:12px;background:#fff;color:#176447;text-decoration:none;font-weight:850;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.12);flex:1 1 190px}
 .hp-duty-call.disabled{color:#526574;background:#e9eff2}.hp-duty-next{align-self:center;color:#e0eef0;font-size:11px}.hp-duty-note{position:relative;z-index:1;margin-top:10px;color:#d6e8eb;font-size:10px;line-height:1.4}
+.hp-duty-team{position:relative;z-index:1;margin-top:15px;padding-top:12px;border-top:1px solid rgba(255,255,255,.22)}.hp-duty-team>b{display:block;margin-bottom:7px;font-size:12px;color:#e8f4f4}.hp-team-row{padding:6px 0;border-top:1px solid rgba(255,255,255,.12)}.hp-team-name{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#f5ffff;text-decoration:none;font-size:13px;font-weight:650}.hp-team-link:active{opacity:.7}.hp-team-link span{font-size:14px}.hp-team-name small{font-size:10px;color:#d6e8eb;font-weight:400}.hp-team-empty{font-size:11px;color:#d6e8eb}.hp-reminder-card{margin:0 0 12px;padding:15px;border:1px solid var(--border);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}.hp-reminder-kicker{display:block;font-size:10px;letter-spacing:1px;font-weight:800;color:var(--azul);margin-bottom:4px}.hp-reminder-card strong{display:block;font-size:14px}.hp-reminder-card small{display:block;color:var(--g500);font-size:11px;margin-top:4px}.hp-reminder-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.hp-reminder-controls input{min-height:42px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--txt);font:inherit}.hp-reminder-status{font-size:11px;color:var(--g500);margin-top:8px}.hp-directory-import{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;padding:0 2px}.hp-directory-import small{font-size:10px;color:var(--g500);flex:1 1 200px}
 .hp-priority-section{margin:5px 0 18px;padding:15px;border:1px solid #e1eaf0;border-radius:17px;background:linear-gradient(145deg,#fff,#f8fbfc);box-shadow:0 5px 18px rgba(24,58,78,.055)}.hp-priority-section .hp-panel-head{margin-bottom:12px}
 .hp-priority-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.hp-priority-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;min-height:148px;padding:14px 12px;border:1px solid #dfe8ed;border-radius:14px;background:#fff;color:#203d50;text-align:left;cursor:pointer;box-shadow:0 3px 10px rgba(23,57,78,.045);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
 .hp-priority-card:active{transform:scale(.98)}.hp-priority-card:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(23,57,78,.1);border-color:#9dbfc7}
@@ -3910,18 +3911,79 @@ function hpBuildTrend(){
  });
  node.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Registros mensuales de auditorías, PAMI y fugas">${grid}${bars}${labels}</svg>`;
 }
+function hpNormName(v){return String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/^(dr\\.?|dra\\.?)\\s*/,'').replace(/[^a-z0-9]/g,'');}
+function hpPhoneLink(p){
+ const phone=String(p?.telefono||'').trim(),dial=phone.replace(/[^0-9+]/g,'');
+ const name=esc(p?.nombre||'Integrante');
+ if(!dial)return '<span class="hp-team-name">'+name+' <small>Sin teléfono</small></span>';
+ return '<a class="hp-team-name hp-team-link" href="tel:'+dial+'" aria-label="Llamar a '+name+'">'+name+' <span>☎</span></a>';
+}
 function hpRenderDutyCallCard(){
  const node=$('hpDutyCallCard');if(!node)return;
- const roster=['Duvania','Yanet','Meybel','Katisleydis'];
+ const roster=[
+  {match:'duvania',name:'Duvania Alcántara Castaño'},
+  {match:'janet',name:'Janet Rodríguez Hernández'},
+  {match:'meivel',name:'Meivel Caridad Pérez González'},
+  {match:'katileydi',name:'Katileydi Chamizo Perdomo'}
+ ];
  const now=new Date(),base=Date.UTC(2026,11,19),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
  const day=Math.floor((today-base)/86400000),idx=((day%4)+4)%4;
- const personName=roster[idx],nextName=roster[(idx+1)%4];
- const person=(state.personal||[]).find(p=>(p.nombre||'').toLocaleLowerCase('es').includes(personName.toLocaleLowerCase('es')));
- const phone=(person?.telefono||'').trim(),dial=phone.replace(/[^0-9+]/g,'');
+ const info=roster[idx],next=roster[(idx+1)%4],people=state.personal||[];
+ const leader=people.find(p=>hpNormName(p.nombre).includes(info.match));
+ const team=leader?.equipo?people.filter(p=>String(p.equipo)===String(leader.equipo)&&p.id!==leader.id):[];
  const date=now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
  const expired=today>Date.UTC(2027,2,1);
- const call=dial?'<a class="hp-duty-call" href="tel:'+dial+'" aria-label="Llamar a '+personName+'">☎ &nbsp; LLAMAR A GUARDIA</a>':'<button class="hp-duty-call disabled" onclick="navigateTo(\'personal\')">＋ &nbsp; REGISTRAR TELÉFONO</button>';
- node.innerHTML='<section class="hp-duty-card"><div class="hp-duty-top"><span class="hp-duty-kicker">GUARDIA MÉDICA · 24 HORAS</span><span class="hp-duty-date">'+date+'</span></div><div class="hp-duty-person"><strong>'+personName+'</strong><small>Responsable de guardia de hoy</small></div><div class="hp-duty-actions">'+call+'<span class="hp-duty-next">Próximo relevo: <b>'+nextName+'</b></span></div><div class="hp-duty-note">'+(expired?'La rotación de referencia requiere actualización. Revisa Guardias y rotaciones.':phone?'Contacto guardado en el directorio del personal.':'Añade el teléfono en Personal para activar la llamada directa.')+'</div></section>';
+ const call=leader?.telefono?'<a class="hp-duty-call" href="tel:'+String(leader.telefono).replace(/[^0-9+]/g,'')+'">☎ &nbsp; LLAMAR A GUARDIA</a>':'<button class="hp-duty-call disabled" onclick="navigateTo(\\'personal\\')">＋ &nbsp; Añadir teléfono de guardia</button>';
+ const members=team.length?team.map(p=>'<div class="hp-team-row">'+hpPhoneLink(p)+'</div>').join(''):'<div class="hp-team-empty">No hay otros integrantes asignados a este equipo. Completa el campo «Equipo» en Personal.</div>';
+ const cfg=hpGetReminderConfig();
+ node.innerHTML='<section class="hp-duty-card"><div class="hp-duty-top"><span class="hp-duty-kicker">GUARDIA MÉDICA · 24 HORAS</span><span class="hp-duty-date">'+date+'</span></div><div class="hp-duty-person"><strong>'+(leader?esc(leader.nombre):info.name)+'</strong><small>Jefa / responsable de guardia de hoy</small></div><div class="hp-duty-actions">'+call+'<span class="hp-duty-next">Próximo relevo: <b>'+next.name+'</b></span></div><div class="hp-duty-note">'+(expired?'La rotación de referencia requiere actualización. Revisa Guardias y rotaciones.':leader?.telefono?'Contacto disponible en el directorio local.':'Añade el teléfono de la responsable en Personal.')+'</div><div class="hp-duty-team"><b>Otros integrantes del equipo '+(leader?.equipo||'')+'</b>'+members+'</div></section><section class="hp-reminder-card"><span class="hp-reminder-kicker">RECORDATORIO DIARIO</span><strong>¿A qué hora avisarte que llames a guardia?</strong><small>Notificación local en el teléfono, sin enviar datos a servidores.</small><div class="hp-reminder-controls"><input type="time" id="hpDutyReminderTime" value="'+esc(cfg.time||'20:00')+'" aria-label="Hora del recordatorio"><button class="btn verde" onclick="hpEnableDutyReminder()">Activar aviso</button><button class="btn gris" onclick="hpDisableDutyReminder()">Desactivar</button></div><div class="hp-reminder-status" id="hpReminderStatus">'+(cfg.enabled?'Aviso configurado para las '+esc(cfg.time||'20:00')+'.':'Aviso desactivado.')+'</div></section><div class="hp-directory-import"><button class="btn ghost sm" onclick="document.getElementById(\\'hpDutyBackupInput\\').click()">Importar teléfonos desde respaldo JSON</button><input id="hpDutyBackupInput" type="file" accept=".json,application/json" hidden onchange="hpImportDutyDirectory(event)"><small>Solo se leerán nombres, equipos y teléfonos. No se importarán historias clínicas ni otros registros.</small></div>';
+}
+function hpGetReminderConfig(){try{return JSON.parse(localStorage.getItem('hpjrm_notifications_v1')||'{}')}catch(e){return {}}}
+async function hpEnableDutyReminder(){
+ const time=$('hpDutyReminderTime')?.value||'20:00',parts=time.split(':').map(Number);
+ if(!window.HPJRMNotifications){alert('Las notificaciones locales están disponibles en la APK Android instalada. Actualiza e instala la nueva APK para activarlas.');return;}
+ if(parts.length!==2||parts.some(x=>!Number.isFinite(x))||parts[0]<0||parts[0]>23||parts[1]<0||parts[1]>59){alert('Selecciona una hora válida.');return;}
+ const plugin=window.HPJRMNotifications;
+ try{
+  let permission=await plugin.checkPermissions();
+  if(permission.display!=='granted')permission=await plugin.requestPermissions();
+  if(permission.display!=='granted'){alert('Debes permitir las notificaciones de PediaHub en Android.');return;}
+  try{await plugin.createChannel({id:'hpjrm-reminders',name:'Recordatorios de PediaHub',description:'Avisos personales del Servicio de Pediatría',importance:4,vibration:true});}catch(e){}
+  const pending=await plugin.getPending(),old=(pending.notifications||[]).filter(n=>n.id===880020);
+  if(old.length)await plugin.cancel({notifications:old.map(n=>({id:n.id}))});
+  await plugin.schedule({notifications:[{id:880020,title:'PediaHub · Recordatorio',body:'Llamar a la guardia médica del HPJRM.',schedule:{on:{hour:parts[0],minute:parts[1]},allowWhileIdle:true},channelId:'hpjrm-reminders',autoCancel:true}]});
+  localStorage.setItem('hpjrm_notifications_v1',JSON.stringify({enabled:true,time}));
+  if($('hpReminderStatus'))$('hpReminderStatus').textContent='Aviso diario activado para las '+time+'.';
+  toast('Recordatorio diario activado','ok');
+ }catch(e){console.error('No se pudo programar el recordatorio',e);alert('No se pudo activar el aviso. Comprueba los permisos de notificación de Android e inténtalo de nuevo.');}
+}
+async function hpDisableDutyReminder(){
+ try{
+  if(window.HPJRMNotifications){const pending=await window.HPJRMNotifications.getPending(),old=(pending.notifications||[]).filter(n=>n.id===880020);if(old.length)await window.HPJRMNotifications.cancel({notifications:old.map(n=>({id:n.id}))});}
+  localStorage.setItem('hpjrm_notifications_v1',JSON.stringify({enabled:false,time:hpGetReminderConfig().time||'20:00'}));
+  if($('hpReminderStatus'))$('hpReminderStatus').textContent='Aviso desactivado.';
+  toast('Recordatorio desactivado','ok');
+ }catch(e){alert('No se pudo desactivar el recordatorio.');}
+}
+async function hpImportDutyDirectory(event){
+ const file=event.target.files?.[0];if(!file)return;
+ try{
+  const backup=JSON.parse(await file.text()),incoming=backup?.datos?.personal||backup?.personal;
+  if(!Array.isArray(incoming))throw new Error('No se encontró el directorio personal');
+  const valid=incoming.filter(p=>p&&p.nombre&&p.telefono);
+  if(!valid.length)throw new Error('El respaldo no contiene teléfonos');
+  if(!confirm('Se actualizarán únicamente los teléfonos y datos de directorio de '+valid.length+' integrante(s). No se tocarán auditorías, pacientes, actas ni otros registros. ¿Continuar?'))return;
+  let updated=0,added=0;
+  for(const source of valid){
+   const key=hpNormName(source.nombre);
+   let target=state.personal.find(p=>hpNormName(p.nombre)===key||hpNormName(p.nombre).includes(key)||key.includes(hpNormName(p.nombre)));
+   if(target){target.telefono=String(source.telefono).trim();if(!target.rp&&source.rp)target.rp=source.rp;if(!target.equipo&&source.equipo)target.equipo=String(source.equipo);updated++;}
+   else{state.personal.push({id:source.id||uuid(),nombre:String(source.nombre).trim(),rp:source.rp||'',nivel:source.nivel||'Especialista en Pediatría',equipo:source.equipo?String(source.equipo):'',telefono:String(source.telefono).trim()});added++;}
+  }
+  guardarClave(KEYS.personal,state.personal);renderPersonal();hpRenderDutyCallCard();
+  toast('Directorio actualizado: '+updated+' actualizados, '+added+' añadidos','ok');
+ }catch(e){console.error(e);alert('No se pudo importar el directorio: '+e.message);}
+ finally{event.target.value='';}
 }
 const hpLegacyRenderInicio=renderInicio;
 renderInicio=function(){
