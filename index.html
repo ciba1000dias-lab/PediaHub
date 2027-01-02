@@ -3913,9 +3913,15 @@ function hpDraftImportIntoMeeting(){
   modules.forEach(module=>{
     const draft=drafts[module];if(!draft?.html)return;
     const root=document.createElement('div');root.innerHTML=draft.html;
-    root.querySelectorAll('button,script,style').forEach(n=>n.remove());
-    const content=(root.innerText||root.textContent||'').replace(/\\s+/g,' ').trim();
-    if(content.length>40)blocks.push(labels[module]+' · Borrador actualizado '+new Date(draft.updated).toLocaleString('es-ES')+'\n'+content.slice(0,12000));
+    root.querySelectorAll('button,script,style,[data-hp-draft-toolbar]').forEach(n=>n.remove());
+    const values=[...root.querySelectorAll('input,textarea,select')].map(el=>{
+      const label=el.closest('.field')?.querySelector('label')?.textContent||el.getAttribute('aria-label')||el.id||el.className||'Dato';
+      const value=String(el.value||'').trim();
+      return value?label+': '+value:'';
+    }).filter(Boolean);
+    const headings=[...root.querySelectorAll('h1,h2,h3,h4,.section-title')].map(el=>(el.textContent||'').trim()).filter(Boolean);
+    const content=[...new Set(headings)].join(' · ')+'\n'+values.join('\n');
+    if(content.trim().length>40)blocks.push(labels[module]+' · Borrador actualizado '+new Date(draft.updated).toLocaleString('es-ES')+'\n'+content.slice(0,12000));
   });
   if(!blocks.length){toast('No hay borradores de comités para incorporar','warn');return;}
   const target=$('rd_analisis');if(!target)return;
