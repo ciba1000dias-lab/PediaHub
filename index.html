@@ -4202,12 +4202,13 @@ function hpNotifEnsureListeners(){
  });
 }
 function hpNotifId(){return Math.floor(1000000+Math.random()*1900000000)}
+function hpNotifLocalDate(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function hpNotifScheduleShape(item){
  const [hh,mm]=item.time.split(':').map(Number),d=new Date(item.date+'T12:00:00');
  if(item.repeat==='once'){
   const at=new Date(item.date+'T'+item.time+':00');
   if(!Number.isFinite(at.getTime())||at.getTime()<=Date.now())throw new Error('La fecha y hora del aviso único deben estar en el futuro.');
-  return {at};
+  return {at,allowWhileIdle:true};
  }
  if(item.repeat==='daily')return {on:{hour:hh,minute:mm}};
  if(item.repeat==='weekly')return {on:{weekday:d.getDay()+1,hour:hh,minute:mm}};
@@ -4230,10 +4231,11 @@ async function hpNotifPermission(){
 async function hpNotifSchedule(item){
  await hpNotifPermission();
  const schedule=hpNotifScheduleShape(item);
- await window.HPJRMNotifications.schedule({notifications:[{
+ const result=await window.HPJRMNotifications.schedule({notifications:[{
   id:item.id,title:'PediaHub · '+item.title,body:item.body||'Tienes un recordatorio pendiente.',
   schedule,channelId:'hpjrm-reminders',autoCancel:true,extra:{module:item.module,reminderId:item.id}
  }]});
+ if(result?.warning)toast('Aviso programado; Android puede entregarlo con cierto retraso.','warn');
 }
 async function hpNotificationAdd(){
  const title=$('hpNotifTitle')?.value.trim(),body=$('hpNotifBody')?.value.trim()||'Tienes un recordatorio pendiente.';
@@ -4254,7 +4256,7 @@ function hpNotificationClearForm(){
  if($('hpNotifBody'))$('hpNotifBody').value='';
  if($('hpNotifModule'))$('hpNotifModule').value='inicio';
  if($('hpNotifRepeat'))$('hpNotifRepeat').value='once';
- if($('hpNotifDate'))$('hpNotifDate').value=new Date().toLocaleDateString('en-CA');
+ if($('hpNotifDate'))$('hpNotifDate').value=hpNotifLocalDate();
  if($('hpNotifTime'))$('hpNotifTime').value='08:00';
 }
 function hpNotificationRender(){
