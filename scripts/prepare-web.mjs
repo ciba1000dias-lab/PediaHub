@@ -22,24 +22,30 @@ for (const file of ['index.html', 'manifest.json', 'sw.js', 'logo-hpjrm-original
   await copyFile(new URL('../' + file, import.meta.url), new URL('../www/' + file, import.meta.url));
 }
 
-// Icono de aplicación sobrio. El emblema institucional original se conserva sin modificar
-// dentro de la aplicación y en los documentos; no se fuerza su conversión si el JPEG está truncado.
-const iconSvg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <rect width="1024" height="1024" rx="176" fill="#0b3d91"/>
-  <rect x="68" y="68" width="888" height="888" rx="128" fill="none" stroke="#ffffff" stroke-opacity=".7" stroke-width="18"/>
-  <text x="512" y="480" text-anchor="middle" font-family="Arial, sans-serif" font-size="184" font-weight="700" letter-spacing="2" fill="#ffffff">HPJRM</text>
-  <path d="M250 565H774" stroke="#ffffff" stroke-opacity=".72" stroke-width="12" stroke-linecap="round"/>
-  <text x="512" y="680" text-anchor="middle" font-family="Arial, sans-serif" font-size="68" font-weight="600" letter-spacing="8" fill="#ffffff">PEDIATRÍA</text>
-</svg>`);
-const background = { r: 11, g: 61, b: 145, alpha: 1 };
+// Identidad visual: el icono y la pantalla de inicio usan el emblema institucional original.
+const logoPath = new URL('../logo-hpjrm-original.jpg', import.meta.url);
 for (const size of [192, 512]) {
-  await sharp(iconSvg).resize(size, size).png()
+  const inset = Math.round(size * 0.12);
+  const logo = await sharp(logoPath).resize(size - inset * 2, size - inset * 2, {
+    fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 }
+  }).png().toBuffer();
+  await sharp({ create: { width: size, height: size, channels: 4, background: { r: 11, g: 61, b: 145, alpha: 1 } } })
+    .composite([{ input: logo, gravity: 'centre' }]).png()
     .toFile(fileURLToPath(new URL(`../www/app-icon-${size}.png`, import.meta.url)));
 }
-await sharp(iconSvg).resize(1024, 1024).png()
-  .toFile(fileURLToPath(new URL('../assets/icon-only.png', import.meta.url)));
-await sharp(iconSvg).resize(2732, 2732, { fit: 'contain', background }).png()
+const splashSize = 2732;
+const splashLogo = await sharp(logoPath).resize(1250, 1250, {
+  fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 }
+}).png().toBuffer();
+await sharp({ create: { width: splashSize, height: splashSize, channels: 4, background: { r: 11, g: 61, b: 145, alpha: 1 } } })
+  .composite([{ input: splashLogo, gravity: 'centre' }]).png()
   .toFile(fileURLToPath(new URL('../assets/splash.png', import.meta.url)));
+const iconLogo = await sharp(logoPath).resize(1024, 1024, {
+  fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 }
+}).png().toBuffer();
+await sharp({ create: { width: 1024, height: 1024, channels: 4, background: { r: 11, g: 61, b: 145, alpha: 1 } } })
+  .composite([{ input: iconLogo, gravity: 'centre' }]).png()
+  .toFile(fileURLToPath(new URL('../assets/icon-only.png', import.meta.url)));
 
 await build({
   entryPoints: [fileURLToPath(new URL('../vault-crypto-entry.js', import.meta.url))],
@@ -59,4 +65,4 @@ await build({
   outfile: fileURLToPath(new URL('../www/native-bridge.js', import.meta.url))
 });
 
-console.log(`PediaHub preparado: ${scripts.length} bloques JavaScript compilados y recursos locales copiados.`);
+console.log(`HPJRM · Servicio de Pediatría preparado: ${scripts.length} bloques JavaScript compilados y recursos locales copiados.`);
