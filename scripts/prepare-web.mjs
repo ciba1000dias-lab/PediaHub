@@ -23,7 +23,7 @@ for (const file of ['index.html', 'manifest.json', 'sw.js', 'logo-hpjrm-original
 }
 
 // Identidad visual: el icono y la pantalla de inicio usan el emblema institucional original.
-const logoPath = new URL('../logo-hpjrm-original.jpg', import.meta.url);
+const logoPath = fileURLToPath(new URL('../logo-hpjrm-original.jpg', import.meta.url));
 for (const size of [192, 512]) {
   const inset = Math.round(size * 0.12);
   const logo = await sharp(logoPath).resize(size - inset * 2, size - inset * 2, {
