@@ -4054,6 +4054,7 @@ function hpVaultActivate(key){
    else hpVaultRawSet(k,window.HPJRMVaultCrypto.encrypt(value));
   }
   hpVaultInstallStorageHooks();
+  if(typeof mpInit==='function')mpInit();
  }catch(e){window.HPJRMVaultCrypto.clearKey();throw new Error('No se pudo verificar o migrar el almacenamiento local. Los datos originales se conservaron. '+(e?.message||''));}
 }
 function hpVaultInstallStorageHooks(){
@@ -4477,10 +4478,17 @@ function mpInit(){
     }
   };
   req.onsuccess=e=>{
-    mpDatabase=e.target.result;mpReady=true;mpOpening=false;
+    mpDatabase=e.target.result;mpOpening=false;
     mpDatabase.onversionchange=()=>{mpDatabase.close();mpDatabase=null;mpReady=false;};
-    if(status)status.textContent='Base local disponible';
-    if(document.getElementById('mpResults'))mpSearchPatients();
+    mpAll().then(()=>{
+      mpReady=true;
+      if(status)status.textContent='Base local protegida y disponible';
+      if(document.getElementById('mpResults'))mpSearchPatients();
+    }).catch(err=>{
+      mpReady=false;
+      if(status)status.textContent='No se pudo verificar la protección de los registros. No se han eliminado datos.';
+      console.error('Error verificando la bóveda clínica local',err);
+    });
   };
   req.onerror=()=>{
     mpOpening=false;
