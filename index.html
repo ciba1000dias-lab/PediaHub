@@ -3976,7 +3976,8 @@ async function hpImportDutyDirectory(event){
   let updated=0,added=0;
   for(const source of valid){
    const key=hpNormName(source.nombre);
-   let target=state.personal.find(p=>hpNormName(p.nombre)===key||hpNormName(p.nombre).includes(key)||key.includes(hpNormName(p.nombre)));
+   let target=state.personal.find(p=>hpNormName(p.nombre)===key);
+   if(!target){const partial=state.personal.filter(p=>{const n=hpNormName(p.nombre);return n.length>=8&&key.length>=8&&(n.includes(key)||key.includes(n));});if(partial.length===1)target=partial[0];}
    if(target){target.telefono=String(source.telefono).trim();if(!target.rp&&source.rp)target.rp=source.rp;if(!target.equipo&&source.equipo)target.equipo=String(source.equipo);updated++;}
    else{state.personal.push({id:source.id||uuid(),nombre:String(source.nombre).trim(),rp:source.rp||'',nivel:source.nivel||'Especialista en Pediatría',equipo:source.equipo?String(source.equipo):'',telefono:String(source.telefono).trim()});added++;}
   }
