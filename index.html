@@ -3297,7 +3297,7 @@ function renderFarmacologia(){
 function fmRenderDashboard(){
   const ram=(state.actasFarmacologia||[]).reduce((n,a)=>n+(Array.isArray(a.rams)?a.rams.length:0),0);
   const now=new Date(),month=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-  const subs=(state.subcomiteAntimicrobianos||[]).filter(x=>(x.fecha||'').slice(0,7)===month);
+  const subs=(state.subcomiteAntimicrobianos||[]).filter(x=>(x.fecha||'').slice(0,7)===month&&String(x.cambios||'').trim()+String(x.resumen||'').trim());
   const days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
   const meds=state.medicamentos||[],ok=meds.filter(x=>x.estado==='adecuada').length,risk=meds.filter(x=>x.estado==='alerta'||x.estado==='critica').length,miss=meds.filter(x=>x.estado==='cero').length,total=meds.length;
   const hist=(state.actasFarmacologia||[]).length;
@@ -3309,13 +3309,9 @@ function fmRenderDashboard(){
 }
 function fmGo(area){
   if(area==='med'){navigateTo('medicamentos');return;}
-  const ids={home:'fmDashboard',acta:'fmActaArea',ram:'fmRamArea',sub:'fmSubArea',hist:'fmHistArea'};
-  const target=ids[area];if(!target)return;
-  const dashboard=$('fmDashboard');
-  if(dashboard)dashboard.style.display=area==='home'?'grid':'none';
-  ['fmActaArea','fmRamArea','fmSubArea','fmHistArea'].forEach(id=>{const n=$(id);if(n)n.style.display=area==='home'?'none':(id===target?'block':'none');});
   if(area==='home'){window.scrollTo({top:0,behavior:'smooth'});return;}
-  const n=$(target);if(n)n.scrollIntoView({behavior:'smooth',block:'start'});
+  const ids={acta:'fmActaArea',ram:'fmRamArea',sub:'fmSubArea',hist:'fmHistArea'};
+  const n=$(ids[area]);if(n)n.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function fmAgregarCaso(){
   state.fmCasoCount++;
