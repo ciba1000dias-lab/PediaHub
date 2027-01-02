@@ -3081,12 +3081,13 @@ function generarReporteFugas(){
     <div class="code">Emitido: ${fmtDT(nowISO())}${d1?` · Período: ${fmtD(d1)} al ${fmtD(d2)}`:''}</div></div>
     <div class="print-section"><h4>ANÁLISIS ESTADÍSTICO</h4>
       <div class="print-mini"><b>Total de fugas:</b> ${list.length}</div>
+      <div class="print-mini"><b>Por equipo:</b> ${[1,2,3,4].map(e=>'Equipo '+e+': '+list.filter(f=>String(f.equipo||'')===String(e)).length).join(' · ')} · Sin equipo: ${list.filter(f=>!f.equipo).length}</div>
       <div class="print-mini"><b>Por género:</b> Masculino: ${list.filter(f=>f.genero==='Masculino').length} · Femenino: ${list.filter(f=>f.genero==='Femenino').length}</div>
       <div class="print-mini"><b>Diagnósticos más frecuentes:</b> ${top.map(([k,v])=>`${esc(k)} (${v})`).join(' · ')||'—'}</div>
     </div>
     <div class="print-section"><h4>LISTADO COMPLETO</h4>
-      <table class="print-table"><tr><th>Nombre</th><th>HC</th><th>Edad</th><th>Género</th><th>Piel</th><th>Dirección</th><th>Dx</th><th>Fecha</th><th>Condiciones</th></tr>
-      ${list.map(f=>`<tr><td>${esc(f.nombre)}</td><td>${esc(f.hc)}</td><td>${esc(f.edad)}</td><td>${esc(f.genero||'—')}</td><td>${esc(f.piel||'—')}</td><td>${esc(f.dir)}</td><td>${esc(f.dx)}</td><td>${fmtDT(f.fecha)}</td><td>${esc(f.cond)}</td></tr>`).join('')||'<tr><td colspan="9">Sin registros</td></tr>'}
+      <table class="print-table"><tr><th>Nombre</th><th>HC</th><th>Edad</th><th>Género</th><th>Piel</th><th>Dirección</th><th>Dx</th><th>Fecha</th><th>Equipo</th><th>Condiciones</th></tr>
+      ${list.map(f=>`<tr><td>${esc(f.nombre)}</td><td>${esc(f.hc)}</td><td>${esc(f.edad)}</td><td>${esc(f.genero||'—')}</td><td>${esc(f.piel||'—')}</td><td>${esc(f.dir)}</td><td>${esc(f.dx)}</td><td>${fmtDT(f.fecha)}</td><td>${f.equipo?'Equipo '+esc(f.equipo):'Sin registrar'}</td><td>${esc(f.cond)}</td></tr>`).join('')||'<tr><td colspan="10">Sin registros</td></tr>'}
       </table>
     </div>
     <div class="print-footer">
@@ -4164,6 +4165,10 @@ const hpModuleMeta={
  historial:['AUDITORÍA Y CALIDAD','Historial de auditorías','Consulta de revisiones y resultados anteriores','◷'],
  guardias:['ORGANIZACIÓN ASISTENCIAL','Guardias y rotaciones','Distribución de equipos, calendario y cobertura del servicio','▦'],
  personal:['ORGANIZACIÓN ASISTENCIAL','Personal del servicio','Directorio y organización de los recursos humanos','♙'],
+ 'disponibilidad':['ORGANIZACIÓN ASISTENCIAL','Disponibilidad del personal','Presencia, vacaciones y ausencias del equipo','◉'],
+ 'agenda-jefatura':['DIRECCIÓN DEL SERVICIO','Agenda de jefatura','Compromisos, gestiones y fechas límite','▣'],
+ acuerdos:['CONTROL DE GESTIÓN','Seguimiento de acuerdos','Responsables, plazos y cumplimiento','✓'],
+ bitacora:['DIRECCIÓN DEL SERVICIO','Bitácora de jefatura','Registro de incidencias, decisiones y gestiones','▤'],
  pami:['PROGRAMA MATERNO INFANTIL','PAMI · Lactantes','Seguimiento de lactantes y actividad del programa','♡'],
  'pami-acta':['PROGRAMA MATERNO INFANTIL','Acta semanal PAMI','Preparación y generación del acta de seguimiento','▧'],
  medicamentos:['RECURSOS Y ABASTECIMIENTO','Medicamentos','Disponibilidad, cobertura y alertas de inventario','✚'],
@@ -4195,7 +4200,7 @@ function hpEnsureModuleHeader(v){
  head.querySelector('.hp-eyebrow').textContent=meta[0];
  head.querySelector('h1').textContent=meta[1];
  head.querySelector('p').textContent=meta[2];
- head.querySelector('.hp-page-symbol').textContent=meta[3];
+ let symbol=head.querySelector('.hp-page-symbol');if(!symbol){symbol=document.createElement('div');symbol.className='hp-page-symbol';symbol.setAttribute('aria-hidden','true');head.appendChild(symbol)}symbol.textContent=meta[3];
 }
 const hpNavigateWithHeaders=navigateTo;
 navigateTo=function(v){
@@ -4519,7 +4524,7 @@ function hpRenderBitacora(){
 function hpAvailabilitySet(id,status){const a=hpMgmtRead('disponibilidad'),i=a.findIndex(x=>x.id===id);if(i>=0)a[i].status=status;else a.push({id,status});hpMgmtWrite('disponibilidad',a);hpRenderAvailability()}
 function hpRenderAvailability(){
  const node=$('hpAvailabilityList');if(!node)return;const people=(state.personal||[]).slice().sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||'')),manual=hpMgmtRead('disponibilidad'),today=hpMgmtToday();
- const rows=people.map(p=>{const vacation=(state.vacaciones||[]).find(v=>String(v.nombre||'').toLowerCase()===String(p.nombre||'').toLowerCase()&&v.inicio<=today&&v.fin>=today),saved=manual.find(x=>x.id===p.id),status=vacation?'Vacaciones':(saved?.status||'Disponible');return {p,status,vacation}});
+ const rows=people.map(p=>{const first=hpNormName(String(p.nombre||'').split(/\\s+/)[0]),matches=(state.vacaciones||[]).filter(v=>hpNormName(v.nombre)===first&&v.inicio<=today&&v.fin>=today),vacation=matches.length===1?matches[0]:null,saved=manual.find(x=>x.id===p.id),status=vacation?'Vacaciones':(saved?.status||'Disponible');return {p,status,vacation}});
  const counts=['Disponible','Vacaciones','Licencia','Docencia','Comisión','Otra ausencia'].map(st=>({st,n:rows.filter(x=>x.status===st).length}));
  $('hpAvailabilityStats').innerHTML=counts.map(x=>'<div class="stat-box"><div class="n">'+x.n+'</div><div class="l">'+x.st+'</div></div>').join('');
  node.innerHTML=rows.length?rows.map(x=>'<div class="mini-item"><div class="ico">'+(x.status==='Vacaciones'?'☀':x.status==='Disponible'?'●':'◌')+'</div><div class="body"><div class="t">'+esc(x.p.nombre)+'</div><div class="s">'+(x.vacation?'Hasta '+hpVacFmt(x.vacation.fin):'Equipo '+esc(x.p.equipo||'—'))+'</div></div><select '+(x.vacation?'disabled':'')+' aria-label="Disponibilidad de '+esc(x.p.nombre)+'" onchange="hpAvailabilitySet(\''+x.p.id+'\',this.value)">'+['Disponible','Licencia','Docencia','Comisión','Otra ausencia'].map(st=>'<option '+(x.status===st?'selected':'')+'>'+st+'</option>').join('')+'</select></div>').join(''):'<div class="alert">Añade primero integrantes en el módulo Personal.</div>';
