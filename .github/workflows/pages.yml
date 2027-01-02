@@ -1,4 +1,4 @@
-name: Publicar HPJRM Hub en GitHub Pages
+name: Publicar PediaHub en GitHub Pages
 
 on:
   push:
