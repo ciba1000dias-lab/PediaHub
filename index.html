@@ -2742,8 +2742,7 @@ function borrarPersonalTodo(){ confirmar('¿Borrar TODO el personal?', ()=>{ sta
 function obtenerFirmantesActa(inputId){
   const el=$(inputId); const raw=(el?.value||'').trim(); const cached=state.firmantesSeleccion?.[inputId];
   if(Array.isArray(cached)&&cached.map(p=>p.nombre).join(', ')===raw) return cached.map(p=>({nombre:p.nombre||'',rp:p.rp||''}));
-  return raw.split(/[,;\
-]+/).map(x=>x.trim()).filter(Boolean).map(nombre=>{const p=state.personal.find(x=>(x.nombre||'').trim().toLowerCase()===nombre.toLowerCase());return {nombre,rp:p?.rp||''};});
+  return raw.split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean).map(nombre=>{const p=state.personal.find(x=>(x.nombre||'').trim().toLowerCase()===nombre.toLowerCase());return {nombre,rp:p?.rp||''};});
 }
 function renderTablaFirmas(firmantes){
   const jefe=(state.config.jefe||'Dr. Rodney Jáuregui Alonso').trim(), personal=state.personal||[], filas=[], vistos=new Set();
@@ -2925,8 +2924,7 @@ function exportarPamiCSV(){
   descargarCSV(rows,'pami_lactantes.csv');
 }
 function descargarCSV(rows, nombre){
-  const csv=rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('
-');
+  const csv=rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\n');
   const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nombre; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -3655,8 +3653,7 @@ function miaSel(id, destino){
   const g=r.general||{}, c=r.calificacion||{};
   if(destino==='mb'){ mbAgregarCaso(); const last=$('mb_casosWrap').lastElementChild; last.querySelector('.mb-pac').value=g.nombre||''; last.querySelector('.mb-hc').value=g.hc||''; last.querySelector('.mb-edad').value=calcularEdadTexto(g.fnac); last.querySelector('.mb-dxing').value=r.orden?.impresion||''; last.querySelector('.mb-cal').value=c.final||'Bien'; }
   if(destino==='cp'){ cpAgregarCaso(); const last=$('cp_casosWrap').lastElementChild; last.querySelector('.cp-pac').value=g.nombre||''; last.querySelector('.cp-hc').value=g.hc||''; last.querySelector('.cp-edad').value=calcularEdadTexto(g.fnac); last.querySelector('.cp-dx').value=r.orden?.impresion||''; last.querySelector('.cp-preocupa').value=(r.incidencias||[]).map(i=>i.desc).join(' | ')||''; }
-  if(destino==='cal'){ const ta=$('cal_auditorias'); ta.value=(ta.value?ta.value+'
-':'')+`${g.nombre||''} (${r.codigo||''}) — ${c.final||''}`; }
+  if(destino==='cal'){ const ta=$('cal_auditorias'); ta.value=(ta.value?ta.value+'\n':'')+`${g.nombre||''} (${r.codigo||''}) — ${c.final||''}`; }
   cerrarModal('modalImportarAud');
   toast('Datos importados','ok');
 }
