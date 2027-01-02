@@ -1669,6 +1669,7 @@ function navigateTo(v){
   if(v==='notas') renderNotas();
   if(v==='cronograma') renderCronograma();
   if(v==='config') initConfig();
+  if(HP_DRAFT_VIEWS.includes(v))hpDraftEnsureToolbar(v);
   hpDraftRestoreView(v);
 }
 function irA(v){ cerrarModal('modalOtros'); navigateTo(v); }
@@ -3841,13 +3842,20 @@ function generarActaReunion(){
 
 
 /* Borradores persistentes de comités y actas: guardado local cifrado, recuperación y reutilización. */
-const HP_DRAFT_VIEWS=['farmacologia','morbilidad','mortalidad','casos-preocupantes','calidad','reunion'];
+const HP_DRAFT_VIEWS=['farmacologia','morbilidad','mortalidad','casos-preocupantes','calidad','reunion','pami-acta'];
 const HP_DRAFT_KEY='hpjrm_acta_drafts_v1';
 function hpDraftRead(){try{const x=JSON.parse(localStorage.getItem(HP_DRAFT_KEY)||'{}');return x&&typeof x==='object'?x:{}}catch(e){return{}}}
 function hpDraftSaveView(module){
   if(!HP_DRAFT_VIEWS.includes(module))return false;
   const view=$('view-'+module);if(!view)return false;
-  const drafts=hpDraftRead(),html=view.innerHTML;
+  const drafts=hpDraftRead(),clone=view.cloneNode(true);
+  const originalInputs=[...view.querySelectorAll('input')],copyInputs=[...clone.querySelectorAll('input')];
+  originalInputs.forEach((el,i)=>{const copy=copyInputs[i];if(!copy)return;copy.setAttribute('value',el.value);if(el.checked)copy.setAttribute('checked','');else copy.removeAttribute('checked');});
+  const originalAreas=[...view.querySelectorAll('textarea')],copyAreas=[...clone.querySelectorAll('textarea')];
+  originalAreas.forEach((el,i)=>{if(copyAreas[i])copyAreas[i].textContent=el.value;});
+  const originalSelects=[...view.querySelectorAll('select')],copySelects=[...clone.querySelectorAll('select')];
+  originalSelects.forEach((el,i)=>{const copy=copySelects[i];if(!copy)return;[...copy.options].forEach((op,j)=>{if(el.options[j]?.selected)op.setAttribute('selected','');else op.removeAttribute('selected');});});
+  const html=clone.innerHTML;
   if(!html||!html.trim())return false;
   drafts[module]={html,updated:new Date().toISOString(),module};
   localStorage.setItem(HP_DRAFT_KEY,JSON.stringify(drafts));
