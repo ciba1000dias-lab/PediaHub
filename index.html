@@ -10,7 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="HPJRM">
 <link rel="icon" type="image/svg+xml" href="./logo-hpjrm-original.jpg">
 <link rel="apple-touch-icon" href="./logo-hpjrm-original.jpg">
-<link rel="manifest" href="manifest.json">\n<script src="./vault-crypto.js"></script>
+<link rel="manifest" href="manifest.json">
+<script src="./vault-crypto.js"></script>
 <title>HPJRM · Servicio de Pediatría</title>
 <style>
 :root{
@@ -680,13 +681,14 @@ body{padding:0!important}
 .hp-auth-card h1{font-size:23px;margin:4px 0}
 .hp-auth-card p{font-size:14px;line-height:1.55;color:#e2eaf7;margin:0}
 .hp-auth-button{min-height:48px;width:100%;border:0;border-radius:12px;background:#fff;color:#0b3d91;font-size:16px;font-weight:800;padding:12px}
-.hp-auth-error{min-height:20px;color:#ffe0a3;font-size:13px}
+ .hp-auth-error{min-height:20px;color:#ffe0a3;font-size:13px}.hp-auth-screen #hpWebPassFields[hidden]{display:none!important}
 </style>
 </head>
 <body>
 
 
-<section id="hpAuthScreen" class="hp-auth-screen" hidden aria-live="polite"><div class="hp-auth-card"><img src="./logo-hpjrm-original.jpg" alt="Emblema institucional del HPJRM"><h1>HPJRM</h1><p><strong>Servicio de Pediatría</strong><br>Acceso protegido mediante huella dactilar o patrón/PIN del dispositivo.</p><div id="hpAuthError" class="hp-auth-error"></div><div id="hpWebPassFields" hidden style="width:100%;display:grid;gap:9px;text-align:left"><label for="hpAuthPass" style="font-size:13px;font-weight:700">Clave de acceso local</label><input id="hpAuthPass" type="password" autocomplete="current-password" minlength="12" placeholder="Frase de acceso (mínimo 12 caracteres)" style="width:100%;padding:13px;border-radius:10px;border:1px solid #b8c7df"><input id="hpAuthPassConfirm" type="password" autocomplete="new-password" minlength="12" placeholder="Repite la clave para crearla" style="width:100%;padding:13px;border-radius:10px;border:1px solid #b8c7df" hidden><small id="hpAuthPassHelp" style="font-size:12px;color:#e2eaf7">Esta clave protege los datos en este navegador. No se envía a Internet.</small></div><button id="hpAuthButton" class="hp-auth-button" type="button" onclick="hpRequestUnlock()">Autenticar para entrar</button></div></section>\n<div class="hp-shell">
+<section id="hpAuthScreen" class="hp-auth-screen" hidden aria-live="polite"><div class="hp-auth-card"><img src="./logo-hpjrm-original.jpg" alt="Emblema institucional del HPJRM"><h1>HPJRM</h1><p><strong>Servicio de Pediatría</strong><br>Acceso protegido mediante huella dactilar o patrón/PIN del dispositivo.</p><div id="hpAuthError" class="hp-auth-error"></div><div id="hpWebPassFields" hidden style="width:100%;display:grid;gap:9px;text-align:left"><label for="hpAuthPass" style="font-size:13px;font-weight:700">Clave de acceso local</label><input id="hpAuthPass" type="password" autocomplete="current-password" minlength="12" placeholder="Frase de acceso (mínimo 12 caracteres)" style="width:100%;padding:13px;border-radius:10px;border:1px solid #b8c7df"><input id="hpAuthPassConfirm" type="password" autocomplete="new-password" minlength="12" placeholder="Repite la clave para crearla" style="width:100%;padding:13px;border-radius:10px;border:1px solid #b8c7df" hidden><small id="hpAuthPassHelp" style="font-size:12px;color:#e2eaf7">Esta clave protege los datos en este navegador. No se envía a Internet.</small></div><button id="hpAuthButton" class="hp-auth-button" type="button" onclick="hpRequestUnlock()">Autenticar para entrar</button></div></section>
+<div class="hp-shell">
   <aside class="hp-sidebar" id="hpSidebar">
     <div class="hp-brand">
       <div class="hp-brand-mark"><img src="./logo-hpjrm-original.jpg" alt="Emblema institucional HPJRM"></div>
@@ -826,7 +828,8 @@ body{padding:0!important}
 <section class="view" id="view-bitacora">
  <div class="hp-page-intro"><div class="hp-eyebrow">REGISTRO DE DIRECCIÓN</div><h1>Bitácora de jefatura</h1><p>Incidencias, decisiones y gestiones relevantes del Servicio de Pediatría.</p></div>
  <div class="card azul"><div class="grid2"><div class="field"><label>Fecha</label><input id="hpLogDate" type="date"></div><div class="field"><label>Categoría</label><select id="hpLogCategory"><option>Incidencia</option><option>Decisión</option><option>Gestión</option><option>Observación</option><option>Seguimiento</option></select></div></div><div class="field"><label>Asunto</label><input id="hpLogTitle" placeholder="Título breve"></div><div class="field"><label>Detalle</label><textarea id="hpLogBody" rows="4" placeholder="Describe el hecho, decisión o gestión..."></textarea></div><button class="btn verde" onclick="hpBitacoraAdd()">Guardar entrada</button></div>
- <div id="hpBitacoraList"></div>\n <section class="card" style="margin-top:16px"><div class="hp-eyebrow">CONTROL Y TRAZABILIDAD</div><h2>Historial y recuperación</h2><p>Los cambios de agenda, acuerdos, bitácora y disponibilidad quedan registrados. Los elementos eliminados pueden restaurarse.</p><div id="hpMgmtRecovery"></div></section>
+ <div id="hpBitacoraList"></div>
+ <section class="card" style="margin-top:16px"><div class="hp-eyebrow">CONTROL Y TRAZABILIDAD</div><h2>Historial y recuperación</h2><p>Los cambios de agenda, acuerdos, bitácora y disponibilidad quedan registrados. Los elementos eliminados pueden restaurarse.</p><div id="hpMgmtRecovery"></div></section>
 </section>
 <section class="view" id="view-notificaciones">
   <div class="hp-page-intro"><div class="hp-eyebrow">ORGANIZACIÓN PERSONAL</div><h1>Centro de notificaciones</h1><p>Recordatorios locales para organizar la actividad del servicio.</p></div>
@@ -2547,26 +2550,46 @@ function generarMensajeWhatsApp(){
     dias.push({fecha:new Date(d), eq});
     idx++;
   }
-  let msg = `🏥 SERVICIO DE PEDIATRÍA 👶\n🇨🇺 HPJRM - Guanajay\n\n`;
-  msg += `📅 Periodo: ${fmtD(ini)} al ${fmtD(fin)}\n\n`;
-  msg += `═══ EQUIPOS ═══\n`;
+  let msg = `🏥 SERVICIO DE PEDIATRÍA 👶
+🇨🇺 HPJRM - Guanajay
+
+`;
+  msg += `📅 Periodo: ${fmtD(ini)} al ${fmtD(fin)}
+
+`;
+  msg += `═══ EQUIPOS ═══
+`;
   [1,2,3,4].forEach(e=>{
-    msg += `\n${EMOJI_EQUIPO[e]} EQUIPO ${e}\n`;
+    msg += `
+${EMOJI_EQUIPO[e]} EQUIPO ${e}
+`;
     ROLES_EQUIPO.forEach(r=>{
       const v=(equipos[e]||{})[r.k]||[];
-      if(v.length) msg += `${r.ico} ${r.lbl}: ${v.join(', ')}\n`;
+      if(v.length) msg += `${r.ico} ${r.lbl}: ${v.join(', ')}
+`;
     });
   });
-  msg += `\n═══ CALENDARIO ═══\n`;
+  msg += `
+═══ CALENDARIO ═══
+`;
   dias.forEach(d=>{
-    msg += `\n📆 ${d.fecha.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}\n`;
-    msg += `${EMOJI_EQUIPO[d.eq]} Equipo ${d.eq}\n`;
+    msg += `
+📆 ${d.fecha.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}
+`;
+    msg += `${EMOJI_EQUIPO[d.eq]} Equipo ${d.eq}
+`;
   });
-  msg += `\n📌 Recordatorios:\n`;
-  msg += `• Puntualidad en la entrega de guardia\n`;
-  msg += `• Revisar historias clínicas al ingreso\n`;
-  msg += `• Reportar incidencias al jefe de guardia\n`;
-  msg += `\nGuardianes de la Salud de los niños Artemiseños 🧒💙`;
+  msg += `
+📌 Recordatorios:
+`;
+  msg += `• Puntualidad en la entrega de guardia
+`;
+  msg += `• Revisar historias clínicas al ingreso
+`;
+  msg += `• Reportar incidencias al jefe de guardia
+`;
+  msg += `
+Guardianes de la Salud de los niños Artemiseños 🧒💙`;
   $('g_msgWrap').innerHTML = `<div class="alert"><strong>Mensaje generado</strong><textarea id="g_msgText" style="min-height:240px;margin-top:6px">${esc(msg)}</textarea>
     <div class="btn-group"><button class="btn verde" onclick="copiarTexto('g_msgText')">📋 Copiar</button>
     <button class="btn cyan" onclick="abrirCompartir('guardias', document.getElementById('g_msgText').value)">📤 Compartir</button></div></div>`;
@@ -2719,13 +2742,15 @@ function borrarPersonalTodo(){ confirmar('¿Borrar TODO el personal?', ()=>{ sta
 function obtenerFirmantesActa(inputId){
   const el=$(inputId); const raw=(el?.value||'').trim(); const cached=state.firmantesSeleccion?.[inputId];
   if(Array.isArray(cached)&&cached.map(p=>p.nombre).join(', ')===raw) return cached.map(p=>({nombre:p.nombre||'',rp:p.rp||''}));
-  return raw.split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean).map(nombre=>{const p=state.personal.find(x=>(x.nombre||'').trim().toLowerCase()===nombre.toLowerCase());return {nombre,rp:p?.rp||''};});
+  return raw.split(/[,;\
+]+/).map(x=>x.trim()).filter(Boolean).map(nombre=>{const p=state.personal.find(x=>(x.nombre||'').trim().toLowerCase()===nombre.toLowerCase());return {nombre,rp:p?.rp||''};});
 }
 function renderTablaFirmas(firmantes){
   const jefe=(state.config.jefe||'Dr. Rodney Jáuregui Alonso').trim(), personal=state.personal||[], filas=[], vistos=new Set();
   const agregar=(nombre,rp,cargo='')=>{const n=(nombre||'').trim();if(!n)return;const k=n.toLowerCase();if(vistos.has(k))return;vistos.add(k);filas.push({nombre:n,rp:rp||'',cargo});};
   const pj=personal.find(p=>(p.nombre||'').trim().toLowerCase()===jefe.toLowerCase()); agregar(jefe,pj?.rp||'',state.config.cargo||'Jefe del Servicio de Pediatría');
-  const lista=Array.isArray(firmantes)?firmantes:(firmantes||'').split(/[,;\\n]+/).map(nombre=>({nombre:nombre.trim()}));
+  const lista=Array.isArray(firmantes)?firmantes:(firmantes||'').split(/[,;\
+]+/).map(nombre=>({nombre:nombre.trim()}));
   lista.forEach(item=>{const nombre=typeof item==='string'?item:item?.nombre||'';const p=personal.find(x=>(x.nombre||'').trim().toLowerCase()===nombre.trim().toLowerCase());agregar(nombre,typeof item==='string'?(p?.rp||''):(item?.rp||p?.rp||''));});
   return '<table class="print-signature-table"><thead><tr><th>Nombre y apellidos</th><th>Registro profesional</th><th>Firma</th><th>Cuño</th></tr></thead><tbody>'+filas.map(p=>'<tr><td class="sig-name">'+esc(p.nombre)+(p.cargo?'<span class="sig-role">'+esc(p.cargo)+'</span>':'')+'</td><td class="sig-rp">'+esc(p.rp)+'</td><td class="sig-sign"></td><td class="sig-stamp"></td></tr>').join('')+'</tbody></table>';
 }
@@ -2900,7 +2925,8 @@ function exportarPamiCSV(){
   descargarCSV(rows,'pami_lactantes.csv');
 }
 function descargarCSV(rows, nombre){
-  const csv=rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const csv=rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('
+');
   const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nombre; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -3629,7 +3655,8 @@ function miaSel(id, destino){
   const g=r.general||{}, c=r.calificacion||{};
   if(destino==='mb'){ mbAgregarCaso(); const last=$('mb_casosWrap').lastElementChild; last.querySelector('.mb-pac').value=g.nombre||''; last.querySelector('.mb-hc').value=g.hc||''; last.querySelector('.mb-edad').value=calcularEdadTexto(g.fnac); last.querySelector('.mb-dxing').value=r.orden?.impresion||''; last.querySelector('.mb-cal').value=c.final||'Bien'; }
   if(destino==='cp'){ cpAgregarCaso(); const last=$('cp_casosWrap').lastElementChild; last.querySelector('.cp-pac').value=g.nombre||''; last.querySelector('.cp-hc').value=g.hc||''; last.querySelector('.cp-edad').value=calcularEdadTexto(g.fnac); last.querySelector('.cp-dx').value=r.orden?.impresion||''; last.querySelector('.cp-preocupa').value=(r.incidencias||[]).map(i=>i.desc).join(' | ')||''; }
-  if(destino==='cal'){ const ta=$('cal_auditorias'); ta.value=(ta.value?ta.value+'\n':'')+`${g.nombre||''} (${r.codigo||''}) — ${c.final||''}`; }
+  if(destino==='cal'){ const ta=$('cal_auditorias'); ta.value=(ta.value?ta.value+'
+':'')+`${g.nombre||''} (${r.codigo||''}) — ${c.final||''}`; }
   cerrarModal('modalImportarAud');
   toast('Datos importados','ok');
 }
@@ -4109,9 +4136,8 @@ function hpStartNativeAuth(){
   window.addEventListener('hpjrm-native-bridge-ready',()=>hpRequestUnlock(),{once:true});
   setTimeout(()=>{if(!window.HPJRMAuth){const e=document.getElementById('hpAuthError');if(e)e.textContent='No se pudo cargar el módulo de seguridad. Cierra y vuelve a abrir la aplicación.';}},10000);
  }
- if(window.HPJRMApp?.addListener)window.HPJRMApp.addListener('appStateChange',({isActive})=>{
-  if(!isActive)hpVaultLock();else if(!hpAuthUnlocked)hpRequestUnlock();
- });
+ const bindLifecycle=()=>{if(window.HPJRMApp?.addListener&&!window.__hpjrmLifecycleBound){window.__hpjrmLifecycleBound=true;window.HPJRMApp.addListener('appStateChange',({isActive})=>{if(!isActive)hpVaultLock();else if(!hpAuthUnlocked)hpRequestUnlock();});}};
+ bindLifecycle();window.addEventListener('hpjrm-native-bridge-ready',bindLifecycle,{once:true});
 }
 function hpStartWebAuth(){
  hpShowAuth();const fields=document.getElementById('hpWebPassFields');if(fields)fields.hidden=false;
