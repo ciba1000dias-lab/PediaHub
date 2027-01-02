@@ -4085,11 +4085,29 @@ function hpGetCurrentDuty(){
  const team=leader?.equipo?people.filter(p=>String(p.equipo)===String(leader.equipo)&&p.id!==leader.id):[];
  return {now,today,info,next,leader,team,expired:today>Date.UTC(2027,2,1)};
 }
+function hpDutyForDate(day){
+ const roster=[{match:'duvania',name:'Duvania Alcántara Castaño'},{match:'janet',name:'Janet Rodríguez Hernández'},{match:'meivel',name:'Meivel Caridad Pérez González'},{match:'katileydi',name:'Katileydi Chamizo Perdomo'}];
+ const stamp=Date.parse(day+'T00:00:00Z'),base=Date.UTC(2026,11,19),idx=((Math.floor((stamp-base)/86400000)%4)+4)%4,info=roster[idx],people=state.personal||[];
+ const leader=people.find(p=>hpNormName(p.nombre).includes(info.match)),team=leader?.equipo?people.filter(p=>String(p.equipo)===String(leader.equipo)):leader?[leader]:[];
+ return {info,people:team.length?team:leader?[leader]:[]};
+}
+function hpDutyVacationAlerts(){
+ const today=hpNotifLocalDate(),tomorrow=hpMgmtOffset(today,1),items=[];
+ [{day:tomorrow,label:'MAÑANA · VÍSPERA DE GUARDIA'},{day:today,label:'HOY · DÍA DE GUARDIA'}].forEach(slot=>{
+  const duty=hpDutyForDate(slot.day),matches=duty.people.filter(p=>(state.vacaciones||[]).some(v=>{
+   const person=hpVacPersonFor(v),idMatch=person&&String(person.id)===String(p.id),nameMatch=!person&&hpNormName(v.nombre)===hpNormName(p.nombre);
+   return (idMatch||nameMatch)&&v.inicio<=slot.day&&slot.day<(v.fin||v.ultimoDia||v.inicio);
+  }));
+  matches.forEach(p=>items.push({day:slot.day,label:slot.label,name:p.nombre,leader:duty.info.name}));
+ });
+ if(!items.length)return '';
+ return '<div role="alert" class="hp-duty-vacation-alert" style="margin-top:10px;padding:14px;border-radius:12px;background:#8f1722;color:#fff;border:2px solid #e45b65;box-shadow:0 4px 14px rgba(143,23,34,.24)"><div style="font-weight:900;font-size:1.02em;letter-spacing:.03em">⚠ ALERTA DE COBERTURA DE GUARDIA</div>'+items.map(x=>'<div style="margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.3)"><b>'+esc(x.label)+'</b><div style="font-size:1.05em;font-weight:800;margin-top:3px">'+esc(x.name)+'</div><small>Guardia asignada a: '+esc(x.leader)+'</small></div>').join('')+'<button type="button" onclick="navigateTo(\'disponibilidad\')" style="margin-top:11px;background:#fff;color:#8f1722;border:0;border-radius:8px;padding:9px 12px;font-weight:800">Revisar disponibilidad</button></div>';
+}
 function hpRenderDutyCallCard(){
  const node=$('hpDutyCallCard');if(!node)return;
  const d=hpGetCurrentDuty(),{now,info,next,leader,expired}=d;
  const date=now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
- node.innerHTML='<section class="hp-duty-card hp-duty-card-compact"><div class="hp-duty-top"><span class="hp-duty-kicker">GUARDIA MÉDICA · 24 HORAS</span><span class="hp-duty-date">'+date+'</span></div><div class="hp-duty-person"><strong>'+(leader?esc(leader.nombre):info.name)+'</strong><small>Responsable de guardia · Próximo relevo: <b>'+next.name+'</b></small></div>'+(expired?'<div class="hp-duty-note">La rotación de referencia requiere actualización en Guardias.</div>':'')+'</section>';
+ node.innerHTML='<section class="hp-duty-card hp-duty-card-compact"><div class="hp-duty-top"><span class="hp-duty-kicker">GUARDIA MÉDICA · 24 HORAS</span><span class="hp-duty-date">'+date+'</span></div><div class="hp-duty-person"><strong>'+(leader?esc(leader.nombre):info.name)+'</strong><small>Responsable de guardia · Próximo relevo: <b>'+next.name+'</b></small></div>'+(expired?'<div class="hp-duty-note">La rotación de referencia requiere actualización en Guardias.</div>':'')+'</section>'+hpDutyVacationAlerts();
  hpRenderDutyFab();
 }
 function hpRenderDutyFab(){
