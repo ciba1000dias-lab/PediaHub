@@ -1,6 +1,6 @@
 {
   "appId": "cu.hpjrm.pediahub",
-  "appName": "PediaHub",
+  "appName": "HPJRM Servicio Pediatría",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {
