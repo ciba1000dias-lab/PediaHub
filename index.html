@@ -3959,7 +3959,8 @@ function hpBuildActivityPie(){
  const total=counts.reduce((a,b)=>a+b,0);
  if(!total){node.innerHTML='<div class="hp-empty">Aún no hay actividad registrada en los últimos seis meses.</div>';return}
  const colors=['#236c91','#26a18b','#d59a55'];let angle=-90,parts='';
- counts.forEach((v,i)=>{if(!v)return;const end=angle+v/total*360;parts+='<path d="'+hpPieArc(100,100,76,angle,end)+'" fill="'+colors[i]+'" stroke="var(--card)" stroke-width="3"><title>'+['Auditorías','PAMI','Fugas'][i]+': '+v+'</title></path>';angle=end;});
+ const active=counts.filter(v=>v>0).length;
+ counts.forEach((v,i)=>{if(!v)return;if(active===1){parts+='<circle cx="100" cy="100" r="76" fill="'+colors[i]+'"><title>'+['Auditorías','PAMI','Fugas'][i]+': '+v+'</title></circle>';return}const end=angle+v/total*360;parts+='<path d="'+hpPieArc(100,100,76,angle,end)+'" fill="'+colors[i]+'" stroke="var(--card)" stroke-width="3"><title>'+['Auditorías','PAMI','Fugas'][i]+': '+v+'</title></path>';angle=end;});
  node.innerHTML='<div class="hp-pie-wrap"><svg viewBox="0 0 200 200" role="img" aria-label="Distribución de actividad registrada"><circle cx="100" cy="100" r="76" fill="var(--g100)"/>'+parts+'<circle cx="100" cy="100" r="48" fill="var(--card)"/><text x="100" y="94" text-anchor="middle" font-size="23" font-weight="750" fill="var(--txt)">'+total+'</text><text x="100" y="112" text-anchor="middle" font-size="10" fill="var(--txt2)">registros</text></svg></div>';
 }
 function hpPieArc(cx,cy,r,start,end){
@@ -3975,23 +3976,15 @@ function hpPhoneLink(p){
 }
 function hpRenderDutyCallCard(){
  const node=$('hpDutyCallCard');if(!node)return;
- const roster=[
-  {match:'duvania',name:'Duvania Alcántara Castaño'},
-  {match:'janet',name:'Janet Rodríguez Hernández'},
-  {match:'meivel',name:'Meivel Caridad Pérez González'},
-  {match:'katileydi',name:'Katileydi Chamizo Perdomo'}
- ];
+ const roster=[{match:'duvania',name:'Duvania Alcántara Castaño'},{match:'janet',name:'Janet Rodríguez Hernández'},{match:'meivel',name:'Meivel Caridad Pérez González'},{match:'katileydi',name:'Katileydi Chamizo Perdomo'}];
  const now=new Date(),base=Date.UTC(2026,11,19),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
- const day=Math.floor((today-base)/86400000),idx=((day%4)+4)%4;
- const info=roster[idx],next=roster[(idx+1)%4],people=state.personal||[];
+ const day=Math.floor((today-base)/86400000),idx=((day%4)+4)%4,info=roster[idx],next=roster[(idx+1)%4],people=state.personal||[];
  const leader=people.find(p=>hpNormName(p.nombre).includes(info.match));
  const team=leader?.equipo?people.filter(p=>String(p.equipo)===String(leader.equipo)&&p.id!==leader.id):[];
- const date=now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
- const expired=today>Date.UTC(2027,2,1);
+ const date=now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}),expired=today>Date.UTC(2027,2,1);
  const call=leader?.telefono?'<a class="hp-duty-call" href="tel:'+String(leader.telefono).replace(/[^0-9+]/g,'')+'">☎ &nbsp; LLAMAR A GUARDIA</a>':'<button class="hp-duty-call disabled" onclick="navigateTo(\'personal\')">＋ &nbsp; Añadir teléfono de guardia</button>';
- const members=team.length?team.map(p=>'<div class="hp-team-row">'+hpPhoneLink(p)+'</div>').join(''):'<div class="hp-team-empty">No hay otros integrantes asignados a este equipo. Completa el campo «Equipo» en Personal.</div>';
- const cfg=hpGetReminderConfig();
- node.innerHTML='<section class="hp-duty-card"><div class="hp-duty-top"><span class="hp-duty-kicker">GUARDIA MÉDICA · 24 HORAS</span><span class="hp-duty-date">'+date+'</span></div><div class="hp-duty-person"><strong>'+(leader?esc(leader.nombre):info.name)+'</strong><small>Jefa / responsable de guardia de hoy</small></div><div class="hp-duty-actions">'+call+'<span class="hp-duty-next">Próximo relevo: <b>'+next.name+'</b></span></div><div class="hp-duty-note">'+(expired?'La rotación de referencia requiere actualización. Revisa Guardias y rotaciones.':leader?.telefono?'Contacto disponible en el directorio local.':'Añade el teléfono de la responsable en Personal.')+'</div><div class="hp-duty-team"><b>Otros integrantes del equipo '+(leader?.equipo||'')+'</b>'+members+'</div></section><section class="hp-reminder-card"><span class="hp-reminder-kicker">RECORDATORIO DIARIO</span><strong>¿A qué hora avisarte que llames a guardia?</strong><small>Notificación local en el teléfono, sin enviar datos a servidores.</small><div class="hp-reminder-controls"><input type="time" id="hpDutyReminderTime" value="'+esc(cfg.time||'20:00')+'" aria-label="Hora del recordatorio"><button class="btn verde" onclick="hpEnableDutyReminder()">Activar aviso</button><button class="btn gris" onclick="hpDisableDutyReminder()">Desactivar</button></div><div class="hp-reminder-status" id="hpReminderStatus">'+(cfg.enabled?'Aviso configurado para las '+esc(cfg.time||'20:00')+'.':'Aviso desactivado.')+'</div></section><div class="hp-directory-import"><button class="btn ghost sm" onclick="document.getElementById(\'hpDutyBackupInput\').click()">Importar teléfonos desde respaldo JSON</button><input id="hpDutyBackupInput" type="file" accept=".json,application/json" hidden onchange="hpImportDutyDirectory(event)"><small>Solo se leerán nombres, equipos y teléfonos. No se importarán historias clínicas ni otros registros.</small></div>';
+ const members=team.length?team.map(p=>'<div class="hp-team-row">'+hpPhoneLink(p)+'</div>').join(''):'<div class="hp-team-empty">No hay otros integrantes asignados a este equipo.</div>';
+ node.innerHTML='<section class="hp-duty-card"><div class="hp-duty-top"><span class="hp-duty-kicker">GUARDIA MÉDICA · 24 HORAS</span><span class="hp-duty-date">'+date+'</span></div><div class="hp-duty-person"><strong>'+(leader?esc(leader.nombre):info.name)+'</strong><small>Jefa / responsable de guardia de hoy</small></div><div class="hp-duty-actions">'+call+'<span class="hp-duty-next">Próximo relevo: <b>'+next.name+'</b></span></div><div class="hp-duty-note">'+(expired?'La rotación de referencia requiere actualización. Revisa Guardias y rotaciones.':leader?.telefono?'Contacto disponible en el directorio local.':'Añade el teléfono de la responsable en Personal.')+'</div><div class="hp-duty-team"><b>Otros integrantes del equipo '+(leader?.equipo||'')+'</b>'+members+'</div></section>';
 }
 function hpGetReminderConfig(){try{return JSON.parse(localStorage.getItem('hpjrm_notifications_v1')||'{}')}catch(e){return {}}}
 async function hpEnableDutyReminder(){
