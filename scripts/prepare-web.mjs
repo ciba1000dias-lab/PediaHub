@@ -47,11 +47,7 @@ try {
     .composite([{ input: iconLogo, gravity: 'centre' }]).png()
     .toFile(fileURLToPath(new URL('../assets/icon-only.png', import.meta.url)));
 } catch (error) {
-  console.warn('El emblema original no pudo convertirse para iconos; se conserva en la interfaz y se genera un icono tipográfico neutro.', error.message);
-  const fallback = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><rect width="1024" height="1024" rx="176" fill="#0b3d91"/><rect x="68" y="68" width="888" height="888" rx="128" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="18"/><text x="512" y="480" text-anchor="middle" font-family="Arial,sans-serif" font-size="184" font-weight="700" fill="#fff">HPJRM</text><path d="M250 565H774" stroke="#fff" stroke-opacity=".72" stroke-width="12"/><text x="512" y="680" text-anchor="middle" font-family="Arial,sans-serif" font-size="68" font-weight="600" fill="#fff">PEDIATRÍA</text></svg>`);
-  for (const size of [192, 512]) await sharp(fallback).resize(size, size).png().toFile(fileURLToPath(new URL(`../www/app-icon-${size}.png`, import.meta.url)));
-  await sharp(fallback).resize(1024, 1024).png().toFile(fileURLToPath(new URL('../assets/icon-only.png', import.meta.url)));
-  await sharp(fallback).resize(2732, 2732).png().toFile(fileURLToPath(new URL('../assets/splash.png', import.meta.url)));
+  throw new Error(`No se pudo generar el icono institucional desde logo-hpjrm-original.jpg. El build se detiene para no publicar un icono distinto del emblema del hospital. Detalle: ${error.message}`);
 }
 
 await build({
