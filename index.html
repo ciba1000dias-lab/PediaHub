@@ -328,7 +328,7 @@ body{padding:0!important}
 .hp-kpis .stat-box:after{content:"";position:absolute;right:-19px;top:-23px;width:65px;height:65px;border-radius:50%;background:#eaf4f4}
 .hp-kpis .stat-box .n{position:relative;z-index:1;font-size:25px;line-height:1.1;color:#1d5367}
 .hp-kpis .stat-box .l{position:relative;z-index:1;margin-top:7px;font-size:10px;color:#718594}
-.hp-dashboard-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(270px,.85fr);gap:13px}
+.hp-dashboard-grid{display:flex;gap:13px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 12px;margin:0 -2px 4px;scroll-snap-type:x mandatory;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.hp-dashboard-grid>.hp-panel{flex:0 0 min(82vw,470px);min-width:0;scroll-snap-align:start}.hp-dashboard-grid::-webkit-scrollbar{height:5px}.hp-dashboard-grid::-webkit-scrollbar-thumb{background:#b9cbd0;border-radius:8px}@media(min-width:1100px){.hp-dashboard-grid>.hp-panel{flex-basis:410px}}
 .hp-panel{min-width:0;background:#fff;border:1px solid #e3eaef;border-radius:13px;padding:16px;box-shadow:0 4px 16px #193d5208}
 .hp-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
 .hp-panel-head h3{font-size:14px;margin:0;color:#24465b}
@@ -680,6 +680,10 @@ body{padding:0!important}
     <button class="hp-nav" data-view="guardias" onclick="navigateTo('guardias')"><i>▦</i><span>Guardias y rotaciones</span></button>
     <button class="hp-nav" data-view="personal" onclick="navigateTo('personal')"><i>♙</i><span>Personal</span></button>
     <button class="hp-nav" data-view="vacaciones" onclick="navigateTo('vacaciones')"><i>☀</i><span>Vacaciones</span></button>
+    <button class="hp-nav" data-view="disponibilidad" onclick="navigateTo('disponibilidad')"><i>◉</i><span>Disponibilidad</span></button>
+    <button class="hp-nav" data-view="agenda-jefatura" onclick="navigateTo('agenda-jefatura')"><i>▣</i><span>Agenda de jefatura</span></button>
+    <button class="hp-nav" data-view="acuerdos" onclick="navigateTo('acuerdos')"><i>✓</i><span>Seguimiento de acuerdos</span></button>
+    <button class="hp-nav" data-view="bitacora" onclick="navigateTo('bitacora')"><i>▤</i><span>Bitácora de jefatura</span></button>
     <button class="hp-nav" data-view="pami" onclick="navigateTo('pami')"><i>♡</i><span>PAMI · Lactantes</span></button>
     <button class="hp-nav" data-view="medicamentos" onclick="navigateTo('medicamentos')"><i>✚</i><span>Medicamentos</span></button>
     <button class="hp-nav" data-view="fugas" onclick="navigateTo('fugas')"><i>↗</i><span>Fugas hospitalarias</span></button>
@@ -729,14 +733,14 @@ body{padding:0!important}
   <div id="hpDutyCallCard"></div>
   <div class="hp-dashboard-grid">
     <section class="hp-panel hp-chart-panel">
-      <div class="hp-panel-head"><div><span class="hp-eyebrow">EVOLUCIÓN</span><h3>Actividad registrada</h3></div><span class="hp-panel-tag">Últimos 6 meses</span></div>
+      <div class="hp-panel-head"><div><span class="hp-eyebrow">EVOLUCIÓN</span><h3>Actividad registrada</h3></div><span class="hp-panel-tag">Últimas 6 semanas</span></div>
       <div id="hpTrendChart" class="hp-chart-area"><div class="hp-empty">El gráfico se construirá con los registros disponibles.</div></div>
       <div class="hp-chart-legend"><span><i class="hp-dot-a"></i> Auditorías</span><span><i class="hp-dot-b"></i> PAMI</span><span><i class="hp-dot-c"></i> Fugas</span></div>
     </section>
     <section class="hp-panel hp-chart-panel hp-pie-panel">
-      <div class="hp-panel-head"><div><span class="hp-eyebrow">COMPOSICIÓN</span><h3>Actividad por área</h3></div><span class="hp-panel-tag">Últimos 6 meses</span></div>
+      <div class="hp-panel-head"><div><span class="hp-eyebrow">SEGURIDAD DEL PACIENTE</span><h3>Fugas por equipo</h3></div><span class="hp-panel-tag">Todos los reportes</span></div>
       <div id="hpActivityPie" class="hp-pie-area"><div class="hp-empty">El gráfico se construirá con los registros disponibles.</div></div>
-      <div class="hp-chart-legend hp-pie-legend"><span><i class="hp-dot-a"></i> Auditorías</span><span><i class="hp-dot-b"></i> PAMI</span><span><i class="hp-dot-c"></i> Fugas</span></div>
+      <div class="hp-chart-legend hp-pie-legend"><span>Conteo de reportes por equipo de guardia</span></div>
     </section>
     <section class="hp-panel hp-alert-panel">
       <div class="hp-panel-head"><div><span class="hp-eyebrow">SEGUIMIENTO</span><h3>Alertas y asuntos</h3></div><span class="hp-panel-icon">!</span></div>
@@ -782,6 +786,25 @@ body{padding:0!important}
 </section>
 
 
+<section class="view" id="view-disponibilidad">
+ <div class="hp-page-intro"><div class="hp-eyebrow">ORGANIZACIÓN DEL SERVICIO</div><h1>Disponibilidad del personal</h1><p>Vista operativa de presencia, vacaciones y ausencias del equipo.</p></div>
+ <div class="card"><div class="stat-grid" id="hpAvailabilityStats"></div><div id="hpAvailabilityList"></div></div>
+</section>
+<section class="view" id="view-agenda-jefatura">
+ <div class="hp-page-intro"><div class="hp-eyebrow">DIRECCIÓN DEL SERVICIO</div><h1>Agenda de jefatura</h1><p>Compromisos, gestiones y fechas límite bajo seguimiento.</p></div>
+ <div class="card azul"><div class="grid2"><div class="field"><label>Compromiso</label><input id="hpAgendaTitle" placeholder="Ej. Revisar planificación docente"></div><div class="field"><label>Fecha límite</label><input id="hpAgendaDate" type="date"></div><div class="field"><label>Responsable</label><input id="hpAgendaOwner" placeholder="Nombre"></div><div class="field"><label>Prioridad</label><select id="hpAgendaPriority"><option>Normal</option><option>Alta</option><option>Urgente</option></select></div></div><button class="btn verde" onclick="hpAgendaAdd()">Añadir compromiso</button></div>
+ <div id="hpAgendaList"></div>
+</section>
+<section class="view" id="view-acuerdos">
+ <div class="hp-page-intro"><div class="hp-eyebrow">CONTROL DE GESTIÓN</div><h1>Seguimiento de acuerdos</h1><p>Acuerdos de reuniones y comités, con responsables y cumplimiento.</p></div>
+ <div class="card azul"><div class="grid2"><div class="field"><label>Acuerdo</label><input id="hpAgreementText" placeholder="Descripción concreta del acuerdo"></div><div class="field"><label>Fecha de cumplimiento</label><input id="hpAgreementDate" type="date"></div><div class="field"><label>Origen</label><input id="hpAgreementSource" placeholder="Comité, reunión..."></div><div class="field"><label>Responsable</label><input id="hpAgreementOwner" placeholder="Nombre"></div></div><button class="btn verde" onclick="hpAgreementAdd()">Registrar acuerdo</button></div>
+ <div id="hpAgreementList"></div>
+</section>
+<section class="view" id="view-bitacora">
+ <div class="hp-page-intro"><div class="hp-eyebrow">REGISTRO DE DIRECCIÓN</div><h1>Bitácora de jefatura</h1><p>Incidencias, decisiones y gestiones relevantes del Servicio de Pediatría.</p></div>
+ <div class="card azul"><div class="grid2"><div class="field"><label>Fecha</label><input id="hpLogDate" type="date"></div><div class="field"><label>Categoría</label><select id="hpLogCategory"><option>Incidencia</option><option>Decisión</option><option>Gestión</option><option>Observación</option><option>Seguimiento</option></select></div></div><div class="field"><label>Asunto</label><input id="hpLogTitle" placeholder="Título breve"></div><div class="field"><label>Detalle</label><textarea id="hpLogBody" rows="4" placeholder="Describe el hecho, decisión o gestión..."></textarea></div><button class="btn verde" onclick="hpBitacoraAdd()">Guardar entrada</button></div>
+ <div id="hpBitacoraList"></div>
+</section>
 <section class="view" id="view-notificaciones">
   <div class="hp-page-intro"><div class="hp-eyebrow">ORGANIZACIÓN PERSONAL</div><h1>Centro de notificaciones</h1><p>Recordatorios locales para organizar la actividad del servicio.</p></div>
   <section class="hp-reminder-card hp-reminder-page">
@@ -1348,7 +1371,7 @@ body{padding:0!important}
       </div>
       <div class="field"><label>Dirección particular *</label><input id="fuga_dir"></div>
       <div class="field"><label>Diagnóstico *</label><input id="fuga_dx"></div>
-      <div class="field"><label>Fecha y hora de la fuga *</label><input type="datetime-local" id="fuga_fecha"></div>
+      <div class="grid2"><div class="field"><label>Fecha y hora de la fuga *</label><input type="datetime-local" id="fuga_fecha"></div><div class="field"><label>Equipo que estaba de guardia *</label><select id="fuga_equipo"><option value="">Seleccione equipo</option><option value="1">Equipo 1</option><option value="2">Equipo 2</option><option value="3">Equipo 3</option><option value="4">Equipo 4</option></select></div></div>
       <div class="field"><label>Condiciones de la fuga *</label><textarea id="fuga_cond" placeholder="Breve causa o explicación"></textarea></div>
     </div>
     <div class="modal-foot">
@@ -1526,7 +1549,7 @@ const state = {
   seccionActual:1, tabMedicamento:'general',
   tipoCompartir:null, calendarioFecha:new Date(), config:{},
   personalModalDestino:null, personalModalSeleccion:new Set(),
-  version:'6.2'
+  version:'6.3'
 };
 
 const HP_VACACIONES_INICIALES = [{"id":"vac-cal-1","nombre":"Daylen","inicio":"2027-01-01","fin":"2027-01-15","origen":"Calendario personal"},{"id":"vac-cal-2","nombre":"Janet","inicio":"2027-03-01","fin":"2027-03-15","origen":"Calendario personal"},{"id":"vac-cal-3","nombre":"Meybel","inicio":"2027-03-15","fin":"2027-03-30","origen":"Calendario personal"},{"id":"vac-cal-4","nombre":"Betty","inicio":"2026-11-08","fin":"2026-11-23","origen":"Calendario personal"},{"id":"vac-cal-5","nombre":"Rodney","inicio":"2026-11-05","fin":"2026-11-20","origen":"Calendario personal"},{"id":"vac-cal-6","nombre":"Rodney","inicio":"2027-03-31","fin":"2027-04-14","origen":"Calendario personal"},{"id":"vac-cal-7","nombre":"Dalia","inicio":"2026-11-02","fin":"2026-11-16","origen":"Calendario personal"},{"id":"vac-cal-8","nombre":"Duvania","inicio":"2026-11-01","fin":"2026-11-16","origen":"Calendario personal"},{"id":"vac-cal-9","nombre":"Azzeb","inicio":"2026-10-30","fin":"2026-11-13","origen":"Calendario personal"},{"id":"vac-cal-10","nombre":"Betty","inicio":"2027-04-15","fin":"2027-04-30","origen":"Calendario personal"},{"id":"vac-cal-11","nombre":"Azzeb","inicio":"2027-05-01","fin":"2027-05-15","origen":"Calendario personal"},{"id":"vac-cal-12","nombre":"Duvania","inicio":"2027-05-16","fin":"2027-05-31","origen":"Calendario personal"},{"id":"vac-cal-13","nombre":"Dalia","inicio":"2027-06-01","fin":"2027-06-15","origen":"Calendario personal"},{"id":"vac-cal-14","nombre":"Daylen","inicio":"2027-09-01","fin":"2027-09-15","origen":"Calendario personal"}];
@@ -1597,6 +1620,10 @@ function navigateTo(v){
   if(v==='guardias') renderGuardias();
   if(v==='personal') renderPersonal();
   if(v==='vacaciones') renderVacaciones();
+  if(v==='disponibilidad') hpRenderAvailability();
+  if(v==='agenda-jefatura') hpRenderAgenda();
+  if(v==='acuerdos') hpRenderAgreements();
+  if(v==='bitacora') hpRenderBitacora();
   if(v==='pami') renderPAMI();
   if(v==='pami-acta') initPamiActa();
   if(v==='medicamentos') renderMedicamentos();
@@ -3001,6 +3028,7 @@ function renderFugas(){
           <div style="font-size:.8em;color:var(--g500)">HC ${esc(f.hc)} · ${esc(f.edad)} · ${esc(f.genero||'—')} · ${esc(f.piel||'—')}</div>
           <div style="font-size:.8em;color:var(--g500)">Dx: ${esc(f.dx)}</div>
           <div style="font-size:.8em;color:var(--g500)">📅 ${fmtDT(f.fecha)} · 📍 ${esc(f.dir||'—')}</div>
+          <div style="font-size:.8em;color:var(--g500)"><b>Equipo de guardia:</b> ${f.equipo?'Equipo '+esc(f.equipo):'Sin registrar'}</div>
           ${f.cond?`<div style="font-size:.8em;margin-top:4px"><b>Condiciones:</b> ${esc(f.cond)}</div>`:''}
         </div>
         <div class="btn-group" style="flex-shrink:0">
@@ -3013,7 +3041,7 @@ function renderFugas(){
 function abrirModalFuga(){
   $('fugaModalTitulo').textContent='Registrar fuga';
   ['fuga_editId','fuga_nombre','fuga_hc','fuga_edad','fuga_dir','fuga_dx','fuga_fecha','fuga_cond'].forEach(id=>$(id).value='');
-  $('fuga_genero').value=''; $('fuga_piel').value='';
+  $('fuga_genero').value=''; $('fuga_piel').value=''; $('fuga_equipo').value='';
   abrirModal('modalFuga');
 }
 function editarFuga(id){
@@ -3021,14 +3049,14 @@ function editarFuga(id){
   abrirModalFuga(); $('fugaModalTitulo').textContent='Editar fuga';
   $('fuga_editId').value=id; $('fuga_nombre').value=f.nombre||''; $('fuga_hc').value=f.hc||'';
   $('fuga_edad').value=f.edad||''; $('fuga_genero').value=f.genero||''; $('fuga_piel').value=f.piel||'';
-  $('fuga_dir').value=f.dir||''; $('fuga_dx').value=f.dx||''; $('fuga_fecha').value=f.fecha||''; $('fuga_cond').value=f.cond||'';
+  $('fuga_dir').value=f.dir||''; $('fuga_dx').value=f.dx||''; $('fuga_fecha').value=f.fecha||''; $('fuga_cond').value=f.cond||''; $('fuga_equipo').value=f.equipo||'';
 }
 function guardarFuga(){
   const id=$('fuga_editId').value; const nombre=$('fuga_nombre').value.trim();
   const hc=$('fuga_hc').value.trim(), edad=$('fuga_edad').value.trim(), dir=$('fuga_dir').value.trim();
   const dx=$('fuga_dx').value.trim(), fecha=$('fuga_fecha').value, cond=$('fuga_cond').value.trim();
-  if(!nombre||!hc||!edad||!dir||!dx||!fecha||!cond){ toast('Complete los campos obligatorios','err'); return; }
-  const data={nombre,hc,edad,genero:$('fuga_genero').value,piel:$('fuga_piel').value,dir,dx,fecha,cond};
+  if(!nombre||!hc||!edad||!dir||!dx||!fecha||!cond||!$('fuga_equipo').value){ toast('Complete los campos obligatorios, incluido el equipo de guardia','err'); return; }
+  const data={nombre,hc,edad,genero:$('fuga_genero').value,piel:$('fuga_piel').value,dir,dx,fecha,cond,equipo:$('fuga_equipo').value};
   if(id) Object.assign(state.fugas.find(x=>x.id===id),data);
   else state.fugas.push({id:uuid(),...data, creado:nowISO()});
   guardarClave(KEYS.fugas,state.fugas);
@@ -3036,8 +3064,8 @@ function guardarFuga(){
 }
 function eliminarFuga(id){ confirmar('¿Eliminar este registro de fuga?', ()=>{ state.fugas=state.fugas.filter(x=>x.id!==id); guardarClave(KEYS.fugas,state.fugas); renderFugas(); toast('Eliminado','ok'); }); }
 function exportarFugasCSV(){
-  const rows=[['Nombre','HC','Edad','Género','Color piel','Dirección','Diagnóstico','Fecha','Condiciones']];
-  state.fugas.forEach(f=>rows.push([f.nombre,f.hc,f.edad,f.genero,f.piel,f.dir,f.dx,f.fecha,f.cond]));
+  const rows=[['Nombre','HC','Edad','Género','Color piel','Dirección','Diagnóstico','Fecha','Equipo de guardia','Condiciones']];
+  state.fugas.forEach(f=>rows.push([f.nombre,f.hc,f.edad,f.genero,f.piel,f.dir,f.dx,f.fecha,f.equipo?'Equipo '+f.equipo:'Sin equipo',f.cond]));
   descargarCSV(rows,'fugas.csv');
 }
 function generarReporteFugas(){
@@ -3995,40 +4023,34 @@ function hpMonthKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStar
 function hpDateOf(x){const raw=x?.creado||x?.fecha||x?.fIngreso||x?.actualizado||'';const d=new Date(raw);return isNaN(d)?null:d}
 function hpBuildTrend(){
  const node=$('hpTrendChart');if(!node)return;
- const now=new Date(),months=[];
- for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({key:hpMonthKey(d),label:d.toLocaleDateString('es-ES',{month:'short'}),a:0,b:0,c:0})}
- const map=Object.fromEntries(months.map(m=>[m.key,m]));
- (state.revisiones||[]).forEach(x=>{const d=hpDateOf(x);if(d&&map[hpMonthKey(d)])map[hpMonthKey(d)].a++});
- (state.pami||[]).forEach(x=>{const d=hpDateOf(x);if(d&&map[hpMonthKey(d)])map[hpMonthKey(d)].b++});
- (state.fugas||[]).forEach(x=>{const d=hpDateOf(x);if(d&&map[hpMonthKey(d)])map[hpMonthKey(d)].c++});
- const max=Math.max(1,...months.flatMap(m=>[m.a,m.b,m.c]));
- const W=620,H=178,left=24,right=10,top=12,bottom=27,chartH=H-top-bottom;
- const groupW=(W-left-right)/months.length,barW=Math.min(15,groupW/5);
- const colors=['#236c91','#26a18b','#d59a55'];
+ const now=new Date();now.setHours(23,59,59,999);
+ const start=new Date(now);start.setDate(start.getDate()-41);start.setHours(0,0,0,0);
+ const weeks=Array.from({length:6},(_,i)=>({start:new Date(start.getTime()+i*7*86400000),a:0,b:0,c:0}));
+ const add=(items,key)=>{(items||[]).forEach(x=>{const d=hpDateOf(x);if(!d||d<start||d>now)return;const i=Math.min(5,Math.floor((d-start)/604800000));weeks[i][key]++})};
+ add(state.revisiones,'a');add(state.pami,'b');add(state.fugas,'c');
+ const max=Math.max(1,...weeks.flatMap(w=>[w.a,w.b,w.c]));
+ const W=620,H=178,left=22,right=10,top=12,bottom=29,chartH=H-top-bottom;
+ const groupW=(W-left-right)/6,barW=Math.min(15,groupW/5),colors=['#236c91','#26a18b','#d59a55'];
  let bars='',labels='',grid='';
  for(let j=0;j<4;j++){const y=top+chartH*j/3;grid+=`<line x1="${left}" y1="${y}" x2="${W-right}" y2="${y}" stroke="#edf1f3" stroke-width="1"/>`}
- months.forEach((m,i)=>{
-   const cx=left+groupW*i+groupW/2;
-   [m.a,m.b,m.c].forEach((v,k)=>{const h=v/max*(chartH-7),x=cx+(k-1)*(barW+3)-barW/2,y=top+chartH-h;
-     bars+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${Math.max(1,h).toFixed(1)}" rx="3" fill="${colors[k]}" opacity=".92"><title>${['Auditorías','PAMI','Fugas'][k]}: ${v}</title></rect>`});
-   labels+=`<text x="${cx}" y="${H-7}" text-anchor="middle" font-size="10" fill="#82919c">${m.label}</text>`;
+ weeks.forEach((w,i)=>{
+  const cx=left+groupW*i+groupW/2;
+  [w.a,w.b,w.c].forEach((v,k)=>{const h=v/max*(chartH-7),x=cx+(k-1)*(barW+3)-barW/2,y=top+chartH-h;bars+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${Math.max(1,h).toFixed(1)}" rx="3" fill="${colors[k]}"><title>${['Auditorías','PAMI','Fugas'][k]}: ${v}</title></rect>`});
+  const end=new Date(w.start);end.setDate(end.getDate()+6);
+  const label=w.start.toLocaleDateString('es-ES',{day:'2-digit',month:'short'})+'–'+end.toLocaleDateString('es-ES',{day:'2-digit',month:'short'});
+  labels+=`<text x="${cx}" y="${H-7}" text-anchor="middle" font-size="9" fill="#82919c">${label}</text>`;
  });
- node.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Registros mensuales de auditorías, PAMI y fugas">${grid}${bars}${labels}</svg>`;
+ node.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Actividad registrada durante las últimas seis semanas">${grid}${bars}${labels}</svg>`;
 }
 function hpBuildActivityPie(){
  const node=$('hpActivityPie');if(!node)return;
- const now=new Date(),start=new Date(now.getFullYear(),now.getMonth()-5,1);
- const counts=[
-  (state.revisiones||[]).filter(x=>{const d=hpDateOf(x);return d&&d>=start&&d<=now}).length,
-  (state.pami||[]).filter(x=>{const d=hpDateOf(x);return d&&d>=start&&d<=now}).length,
-  (state.fugas||[]).filter(x=>{const d=hpDateOf(x);return d&&d>=start&&d<=now}).length
- ];
- const total=counts.reduce((a,b)=>a+b,0);
- if(!total){node.innerHTML='<div class="hp-empty">Aún no hay actividad registrada en los últimos seis meses.</div>';return}
- const colors=['#236c91','#26a18b','#d59a55'];let angle=-90,parts='';
- const active=counts.filter(v=>v>0).length;
- counts.forEach((v,i)=>{if(!v)return;if(active===1){parts+='<circle cx="100" cy="100" r="76" fill="'+colors[i]+'"><title>'+['Auditorías','PAMI','Fugas'][i]+': '+v+'</title></circle>';return}const end=angle+v/total*360;parts+='<path d="'+hpPieArc(100,100,76,angle,end)+'" fill="'+colors[i]+'" stroke="var(--card)" stroke-width="3"><title>'+['Auditorías','PAMI','Fugas'][i]+': '+v+'</title></path>';angle=end;});
- node.innerHTML='<div class="hp-pie-wrap"><svg viewBox="0 0 200 200" role="img" aria-label="Distribución de actividad registrada"><circle cx="100" cy="100" r="76" fill="var(--g100)"/>'+parts+'<circle cx="100" cy="100" r="48" fill="var(--card)"/><text x="100" y="94" text-anchor="middle" font-size="23" font-weight="750" fill="var(--txt)">'+total+'</text><text x="100" y="112" text-anchor="middle" font-size="10" fill="var(--txt2)">registros</text></svg></div>';
+ const counts=[1,2,3,4].map(team=>(state.fugas||[]).filter(f=>String(f.equipo||'')===String(team)).length);
+ const missing=(state.fugas||[]).filter(f=>!f.equipo).length;
+ const labels=['Equipo 1','Equipo 2','Equipo 3','Equipo 4','Sin equipo'];
+ const values=[...counts,missing],colors=['#236c91','#26a18b','#d59a55','#8067a8','#aeb8bf'];
+ const max=Math.max(1,...values),total=values.reduce((a,b)=>a+b,0);
+ if(!total){node.innerHTML='<div class="hp-empty">Aún no hay fugas registradas para comparar.</div>';return}
+ node.innerHTML='<div style="display:grid;gap:10px;padding:5px 2px">'+values.map((v,i)=>'<div style="display:grid;grid-template-columns:78px 1fr 25px;align-items:center;gap:8px;font-size:12px"><span style="color:var(--txt2)">'+labels[i]+'</span><div style="height:13px;background:var(--g100);border-radius:8px;overflow:hidden"><div style="height:100%;width:'+(v/max*100)+'%;background:'+colors[i]+';border-radius:8px"></div></div><b style="text-align:right">'+v+'</b></div>').join('')+'<div style="font-size:11px;color:var(--g500);padding-top:3px">Total: '+total+' reportes. Los registros antiguos sin equipo se muestran aparte.</div></div>';
 }
 function hpPieArc(cx,cy,r,start,end){
  const rad=a=>a*Math.PI/180,x1=cx+r*Math.cos(rad(start)),y1=cy+r*Math.sin(rad(start)),x2=cx+r*Math.cos(rad(end)),y2=cy+r*Math.sin(rad(end));
@@ -4448,6 +4470,60 @@ document.addEventListener('DOMContentLoaded',()=>{
  document.addEventListener('keydown',e=>{if(e.key==='Escape')hpToggleDutyFab(false)});
  document.addEventListener('click',e=>{const root=$('hpDutyFab');if(root&&!root.contains(e.target))hpToggleDutyFab(false)});
 })();
+</script>
+<script>
+const HP_MGMT_KEYS={agenda:'hpjrm_agenda_jefatura_v1',acuerdos:'hpjrm_acuerdos_v1',bitacora:'hpjrm_bitacora_v1',disponibilidad:'hpjrm_disponibilidad_v1'};
+function hpMgmtRead(k){try{const v=JSON.parse(localStorage.getItem(HP_MGMT_KEYS[k])||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+function hpMgmtWrite(k,v){localStorage.setItem(HP_MGMT_KEYS[k],JSON.stringify(v))}
+function hpMgmtToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function hpMgmtId(){return 'mg-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7)}
+function hpMgmtDate(s){if(!s)return 'Sin fecha';const d=new Date(s+'T12:00:00');return d.toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'})}
+function hpAgendaAdd(){
+ const title=$('hpAgendaTitle').value.trim(),date=$('hpAgendaDate').value,owner=$('hpAgendaOwner').value.trim(),priority=$('hpAgendaPriority').value;
+ if(!title||!date){alert('Indica el compromiso y su fecha límite.');return}
+ const a=hpMgmtRead('agenda');a.push({id:hpMgmtId(),title,date,owner,priority,done:false,created:hpMgmtToday()});hpMgmtWrite('agenda',a);
+ $('hpAgendaTitle').value='';$('hpAgendaOwner').value='';hpRenderAgenda();toast('Compromiso añadido','ok');
+}
+function hpAgendaToggle(id){const a=hpMgmtRead('agenda'),x=a.find(v=>v.id===id);if(x)x.done=!x.done;hpMgmtWrite('agenda',a);hpRenderAgenda()}
+function hpAgendaDelete(id){confirmar('¿Eliminar este compromiso?',()=>{hpMgmtWrite('agenda',hpMgmtRead('agenda').filter(x=>x.id!==id));hpRenderAgenda()})}
+function hpRenderAgenda(){
+ const node=$('hpAgendaList');if(!node)return;const a=hpMgmtRead('agenda').sort((x,y)=>(x.done-y.done)||x.date.localeCompare(y.date));
+ if(!$('hpAgendaDate').value)$('hpAgendaDate').value=hpMgmtToday();
+ node.innerHTML=a.length?a.map(x=>'<article class="card"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" '+(x.done?'checked':'')+' onchange="hpAgendaToggle(\''+x.id+'\')"><div style="flex:1"><b style="'+(x.done?'text-decoration:line-through;opacity:.65':'')+'">'+esc(x.title)+'</b><div style="font-size:.85em;color:var(--g500)">'+hpMgmtDate(x.date)+' · '+esc(x.owner||'Sin responsable')+' · '+esc(x.priority)+'</div></div><button class="btn sm rojo" onclick="hpAgendaDelete(\''+x.id+'\')">Eliminar</button></div></article>').join(''):'<div class="alert">No hay compromisos registrados.</div>';
+}
+function hpAgreementAdd(){
+ const title=$('hpAgreementText').value.trim(),date=$('hpAgreementDate').value,source=$('hpAgreementSource').value.trim(),owner=$('hpAgreementOwner').value.trim();
+ if(!title||!date||!owner){alert('Completa acuerdo, responsable y fecha de cumplimiento.');return}
+ const a=hpMgmtRead('acuerdos');a.push({id:hpMgmtId(),title,date,source,owner,status:'Pendiente',created:hpMgmtToday()});hpMgmtWrite('acuerdos',a);
+ $('hpAgreementText').value='';$('hpAgreementSource').value='';$('hpAgreementOwner').value='';hpRenderAgreements();toast('Acuerdo registrado','ok');
+}
+function hpAgreementStatus(id,status){const a=hpMgmtRead('acuerdos'),x=a.find(v=>v.id===id);if(x)x.status=status;hpMgmtWrite('acuerdos',a);hpRenderAgreements()}
+function hpAgreementDelete(id){confirmar('¿Eliminar este acuerdo?',()=>{hpMgmtWrite('acuerdos',hpMgmtRead('acuerdos').filter(x=>x.id!==id));hpRenderAgreements()})}
+function hpRenderAgreements(){
+ const node=$('hpAgreementList');if(!node)return;const a=hpMgmtRead('acuerdos').sort((x,y)=>x.date.localeCompare(y.date));
+ if(!$('hpAgreementDate').value)$('hpAgreementDate').value=hpMgmtToday();
+ node.innerHTML=a.length?a.map(x=>'<article class="card"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b>'+esc(x.title)+'</b><div style="font-size:.85em;color:var(--g500)">'+hpMgmtDate(x.date)+' · '+esc(x.owner)+' · '+esc(x.source||'Sin origen especificado')+'</div><div class="field" style="margin-top:8px"><select onchange="hpAgreementStatus(\''+x.id+'\',this.value)"><option '+(x.status==='Pendiente'?'selected':'')+'>Pendiente</option><option '+(x.status==='En curso'?'selected':'')+'>En curso</option><option '+(x.status==='Cumplido'?'selected':'')+'>Cumplido</option><option '+(x.status==='No cumplido'?'selected':'')+'>No cumplido</option></select></div></div><button class="btn sm rojo" onclick="hpAgreementDelete(\''+x.id+'\')">Eliminar</button></div></article>').join(''):'<div class="alert">No hay acuerdos registrados.</div>';
+}
+function hpBitacoraAdd(){
+ const date=$('hpLogDate').value,category=$('hpLogCategory').value,title=$('hpLogTitle').value.trim(),body=$('hpLogBody').value.trim();
+ if(!date||!title||!body){alert('Completa fecha, asunto y detalle.');return}
+ const a=hpMgmtRead('bitacora');a.push({id:hpMgmtId(),date,category,title,body,created:new Date().toISOString()});hpMgmtWrite('bitacora',a);
+ $('hpLogTitle').value='';$('hpLogBody').value='';hpRenderBitacora();toast('Entrada guardada','ok');
+}
+function hpBitacoraDelete(id){confirmar('¿Eliminar esta entrada de la bitácora?',()=>{hpMgmtWrite('bitacora',hpMgmtRead('bitacora').filter(x=>x.id!==id));hpRenderBitacora()})}
+function hpRenderBitacora(){
+ const node=$('hpBitacoraList');if(!node)return;if(!$('hpLogDate').value)$('hpLogDate').value=hpMgmtToday();
+ const a=hpMgmtRead('bitacora').sort((x,y)=>y.date.localeCompare(x.date));
+ node.innerHTML=a.length?a.map(x=>'<article class="card"><div style="display:flex;justify-content:space-between;gap:8px"><div style="flex:1"><span class="hp-notif-tag">'+esc(x.category)+'</span><b style="display:block;margin:7px 0">'+esc(x.title)+'</b><small style="color:var(--g500)">'+hpMgmtDate(x.date)+'</small><p style="white-space:pre-wrap">'+esc(x.body)+'</p></div><button class="btn sm rojo" onclick="hpBitacoraDelete(\''+x.id+'\')">Eliminar</button></div></article>').join(''):'<div class="alert">La bitácora está vacía.</div>';
+}
+function hpAvailabilitySet(id,status){const a=hpMgmtRead('disponibilidad'),i=a.findIndex(x=>x.id===id);if(i>=0)a[i].status=status;else a.push({id,status});hpMgmtWrite('disponibilidad',a);hpRenderAvailability()}
+function hpRenderAvailability(){
+ const node=$('hpAvailabilityList');if(!node)return;const people=(state.personal||[]).slice().sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||'')),manual=hpMgmtRead('disponibilidad'),today=hpMgmtToday();
+ const rows=people.map(p=>{const vacation=(state.vacaciones||[]).find(v=>String(v.nombre||'').toLowerCase()===String(p.nombre||'').toLowerCase()&&v.inicio<=today&&v.fin>=today),saved=manual.find(x=>x.id===p.id),status=vacation?'Vacaciones':(saved?.status||'Disponible');return {p,status,vacation}});
+ const counts=['Disponible','Vacaciones','Licencia','Docencia','Comisión','Otra ausencia'].map(st=>({st,n:rows.filter(x=>x.status===st).length}));
+ $('hpAvailabilityStats').innerHTML=counts.map(x=>'<div class="stat-box"><div class="n">'+x.n+'</div><div class="l">'+x.st+'</div></div>').join('');
+ node.innerHTML=rows.length?rows.map(x=>'<div class="mini-item"><div class="ico">'+(x.status==='Vacaciones'?'☀':x.status==='Disponible'?'●':'◌')+'</div><div class="body"><div class="t">'+esc(x.p.nombre)+'</div><div class="s">'+(x.vacation?'Hasta '+hpVacFmt(x.vacation.fin):'Equipo '+esc(x.p.equipo||'—'))+'</div></div><select '+(x.vacation?'disabled':'')+' aria-label="Disponibilidad de '+esc(x.p.nombre)+'" onchange="hpAvailabilitySet(\''+x.p.id+'\',this.value)">'+['Disponible','Licencia','Docencia','Comisión','Otra ausencia'].map(st=>'<option '+(x.status===st?'selected':'')+'>'+st+'</option>').join('')+'</select></div>').join(''):'<div class="alert">Añade primero integrantes en el módulo Personal.</div>';
+}
 </script>
 </body>
 </html>
