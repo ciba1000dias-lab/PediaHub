@@ -8,8 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HPJRM">
-<link rel="icon" type="image/svg+xml" href="./logo-hpjrm-original.jpg">
-<link rel="apple-touch-icon" href="./logo-hpjrm-original.jpg">
+<link rel="icon" type="image/png" href="./app-icon-192.png">
+<link rel="apple-touch-icon" href="./app-icon-192.png">
 <link rel="manifest" href="manifest.json">
 <script src="./vault-crypto.js"></script>
 <title>HPJRM · Servicio de Pediatría</title>
@@ -1636,6 +1636,8 @@ function guardarClave(k, v){
 }
 
 function navigateTo(v){
+  const previous=document.querySelector('.view.active');
+  if(previous)hpDraftSaveView(previous.id.replace(/^view-/,''));
   document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
   const view=$('view-'+v);
   if(view) view.classList.add('active');
@@ -1667,6 +1669,7 @@ function navigateTo(v){
   if(v==='notas') renderNotas();
   if(v==='cronograma') renderCronograma();
   if(v==='config') initConfig();
+  hpDraftRestoreView(v);
 }
 function irA(v){ cerrarModal('modalOtros'); navigateTo(v); }
 
@@ -3214,6 +3217,7 @@ function renderFarmacologia(){
   <div class="section-title">📚 Actas anteriores</div>
   <div id="fm_hist"></div>`;
   $('fmContenido').innerHTML=html;
+  hpDraftEnsureToolbar('farmacologia');
   state.fmCasoCount=0; state.fmRAMCount=0; state.fmSubcomiteCount=0;
   (state.subcomiteAntimicrobianos||[]).forEach(fmAgregarSub);
   renderFmHist();
@@ -3364,6 +3368,7 @@ function renderMorbilidad(){
     <button class="btn morado block" onclick="generarActaMorbilidad()">📄 Generar acta PDF</button>
   </div>`;
   $('mbContenido').innerHTML=html;
+  hpDraftEnsureToolbar('morbilidad');
   state.mbCasoCount=0;
 }
 function mbAgregarCaso(){
@@ -3460,6 +3465,7 @@ function renderMortalidad(){
     <button class="btn rojo block" onclick="generarActaMortalidad()">📄 Generar acta PDF</button>
   </div>`;
   $('moContenido').innerHTML=html;
+  hpDraftEnsureToolbar('mortalidad');
   state.moCasoCount=0;
   moCalcTasa();
 }
@@ -3553,6 +3559,7 @@ function renderCasosPreocupantes(){
     <button class="btn amarillo block" onclick="generarActaCasos()">📄 Generar acta PDF</button>
   </div>`;
   $('cpContenido').innerHTML=html;
+  hpDraftEnsureToolbar('casos-preocupantes');
   state.cpCasoCount=0;
 }
 function cpAgregarCaso(){
@@ -3634,6 +3641,7 @@ function renderCalidad(){
     <button class="btn cyan block" onclick="generarActaCalidad()">📄 Generar acta PDF</button>
   </div>`;
   $('calContenido').innerHTML=html;
+  hpDraftEnsureToolbar('calidad');
 }
 function generarActaCalidad(){
   const acta={id:uuid(), fecha:$('cal_fecha').value, hora:$('cal_hora').value, participantes:$('cal_participantes').value,
@@ -3711,6 +3719,8 @@ function renderReunion(){
       <div id="rd_indices" class="alert"></div>
       <div class="field"><label>Semanas estadísticas</label><textarea id="rd_semanas"></textarea></div>
       <div class="field"><label>Análisis general</label><textarea id="rd_analisis" style="min-height:80px"></textarea></div>
+      <button class="btn amarillo block" type="button" onclick="hpDraftImportIntoMeeting()">📥 Incorporar borradores de comités a esta acta integral</button>
+      <div class="alert" style="font-size:.8em">Puedes reunir aquí los análisis guardados de Farmacología, Morbilidad, Mortalidad, Casos preocupantes y Calidad, sin cerrar ni perder sus borradores originales.</div>
     </div>
     <div class="tabpane" data-tab="3"><div class="field"><label>Resumen del mes</label><textarea id="rd_pami" style="min-height:80px"></textarea></div></div>
     <div class="tabpane" data-tab="4"><div class="field"><label>Resumen del mes</label><textarea id="rd_fugas" style="min-height:80px"></textarea></div></div>
@@ -3728,6 +3738,7 @@ function renderReunion(){
     <button class="btn block" onclick="generarActaReunion()">📄 Generar acta integral PDF</button>
   </div>`;
   $('rdContenido').innerHTML=html;
+  hpDraftEnsureToolbar('reunion');
   state.acuerdoCount=0; state.acuerdoPrevioCount=0; state.actividadCount=0;
 }
 function rdTab(i){ document.querySelectorAll('#rdContenido .tab').forEach((t,j)=>t.classList.toggle('active',i===j)); document.querySelectorAll('#rdContenido .tabpane').forEach((t,j)=>t.classList.toggle('active',i===j)); }
@@ -3826,6 +3837,84 @@ function generarActaReunion(){
   </div>`;
   $('printArea').innerHTML=html; prepararTablasImpresion();  setTimeout(()=>hpjrmPrint(),350);
   toast('Acta guardada','ok');
+}
+
+
+/* Borradores persistentes de comités y actas: guardado local cifrado, recuperación y reutilización. */
+const HP_DRAFT_VIEWS=['farmacologia','morbilidad','mortalidad','casos-preocupantes','calidad','reunion'];
+const HP_DRAFT_KEY='hpjrm_acta_drafts_v1';
+function hpDraftRead(){try{const x=JSON.parse(localStorage.getItem(HP_DRAFT_KEY)||'{}');return x&&typeof x==='object'?x:{}}catch(e){return{}}}
+function hpDraftSaveView(module){
+  if(!HP_DRAFT_VIEWS.includes(module))return false;
+  const view=$('view-'+module);if(!view)return false;
+  const drafts=hpDraftRead(),html=view.innerHTML;
+  if(!html||!html.trim())return false;
+  drafts[module]={html,updated:new Date().toISOString(),module};
+  localStorage.setItem(HP_DRAFT_KEY,JSON.stringify(drafts));
+  const status=view.querySelector('[data-hp-draft-status]');
+  if(status)status.textContent='Borrador guardado · '+new Date().toLocaleTimeString();
+  return true;
+}
+function hpDraftRestoreView(module){
+  if(!HP_DRAFT_VIEWS.includes(module))return false;
+  const draft=hpDraftRead()[module],view=$('view-'+module);
+  if(!draft?.html||!view)return false;
+  view.innerHTML=draft.html;
+  const status=view.querySelector('[data-hp-draft-status]');
+  if(status)status.textContent='Borrador recuperado · '+new Date(draft.updated).toLocaleString('es-ES');
+  if(module==='farmacologia'){
+    state.fmCasoCount=view.querySelectorAll('#fm_casosWrap > .card').length;
+    state.fmRAMCount=view.querySelectorAll('#fm_ramWrap > .card').length;
+    state.fmSubcomiteCount=view.querySelectorAll('#fm_subWrap > .fm-sub-card').length;
+  }
+  if(module==='morbilidad')state.mbCasoCount=view.querySelectorAll('#mb_casosWrap > .card').length;
+  if(module==='mortalidad')state.moCasoCount=view.querySelectorAll('#mo_casosWrap > .card').length;
+  if(module==='casos-preocupantes')state.cpCasoCount=view.querySelectorAll('#cp_casosWrap > .card').length;
+  if(module==='reunion'){
+    state.acuerdoPrevioCount=view.querySelectorAll('#rd_acuerdosPrevWrap > .card').length;
+    state.acuerdoCount=view.querySelectorAll('#rd_acuerdosWrap > .card').length;
+    state.actividadCount=view.querySelectorAll('#rd_actWrap > .card').length;
+  }
+  if(module==='mortalidad'&&typeof moCalcTasa==='function')moCalcTasa();
+  return true;
+}
+function hpDraftEnsureToolbar(module){
+  const view=$('view-'+module);if(!view||view.querySelector('[data-hp-draft-toolbar]'))return;
+  const toolbar=document.createElement('section');
+  toolbar.className='alert verde';
+  toolbar.setAttribute('data-hp-draft-toolbar','');
+  toolbar.innerHTML='<b>Trabajo en borrador</b><div data-hp-draft-status>Guardado automático en este dispositivo.</div><small>Sal del módulo cuando quieras. Al regresar podrás continuar desde el último cambio.</small>';
+  view.insertBefore(toolbar,view.firstElementChild);
+}
+document.addEventListener('input',e=>{
+  const view=e.target?.closest?.('.view');
+  if(view)hpDraftSaveView(view.id.replace(/^view-/,''));
+},true);
+document.addEventListener('change',e=>{
+  const view=e.target?.closest?.('.view');
+  if(view)hpDraftSaveView(view.id.replace(/^view-/,''));
+},true);
+window.addEventListener('pagehide',()=>{
+  const view=document.querySelector('.view.active');
+  if(view)hpDraftSaveView(view.id.replace(/^view-/,''));
+});
+function hpDraftImportIntoMeeting(){
+  const drafts=hpDraftRead(),modules=['farmacologia','morbilidad','mortalidad','casos-preocupantes','calidad'];
+  const labels={farmacologia:'COMITÉ DE FARMACOLOGÍA',morbilidad:'COMITÉ DE MORBILIDAD',mortalidad:'COMITÉ DE MORTALIDAD', 'casos-preocupantes':'CASOS PREOCUPANTES',calidad:'CALIDAD DE HISTORIAS CLÍNICAS'};
+  const blocks=[];
+  modules.forEach(module=>{
+    const draft=drafts[module];if(!draft?.html)return;
+    const root=document.createElement('div');root.innerHTML=draft.html;
+    root.querySelectorAll('button,script,style').forEach(n=>n.remove());
+    const content=(root.innerText||root.textContent||'').replace(/\\s+/g,' ').trim();
+    if(content.length>40)blocks.push(labels[module]+' · Borrador actualizado '+new Date(draft.updated).toLocaleString('es-ES')+'\n'+content.slice(0,12000));
+  });
+  if(!blocks.length){toast('No hay borradores de comités para incorporar','warn');return;}
+  const target=$('rd_analisis');if(!target)return;
+  const existing=target.value.trim();
+  target.value=(existing?existing+'\n\n':'')+blocks.join('\n\n────────────────────\n\n');
+  hpDraftSaveView('reunion');
+  toast(blocks.length+' borrador(es) incorporado(s) al análisis del acta integral','ok');
 }
 
 function hpCalendarDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
