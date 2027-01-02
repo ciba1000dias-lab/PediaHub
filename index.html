@@ -2487,6 +2487,7 @@ function renderCalendarioGuardias(){
   if(!ini||!fin){ wrap.innerHTML=''; return; }
   const cfg=state.guardiasConfig||{}; const equipos=cfg.equipos||{};
   const apertura=parseInt($('g_apertura').value||'1');
+  cfg.calendarioInicio=ini;cfg.equipoApertura=apertura;state.guardiasConfig=cfg;guardarDatos();
   const d1=new Date(ini+'T00:00:00'), d2=new Date(fin+'T00:00:00');
   if(d2<d1){ wrap.innerHTML='<div class="alert rojo">Fecha fin anterior a inicio.</div>'; return; }
   const dias=[];
@@ -4085,7 +4086,27 @@ function hpGetCurrentDuty(){
  const team=leader?.equipo?people.filter(p=>String(p.equipo)===String(leader.equipo)&&p.id!==leader.id):[];
  return {now,today,info,next,leader,team,expired:today>Date.UTC(2027,2,1)};
 }
+function hpDutyTeamForDate(day){
+ const cfg=state.guardiasConfig||{},start=cfg.calendarioInicio||$('g_inicio')?.value||'',opening=Number(cfg.equipoApertura||$('g_apertura')?.value||1);
+ if(!start||!Number.isFinite(Date.parse(start+'T00:00:00'))||opening<1||opening>4)return null;
+ const delta=Math.round((Date.parse(day+'T12:00:00')-Date.parse(start+'T12:00:00'))/86400000);
+ const eq=((opening-1+delta%4+4)%4)+1,roles=(cfg.equipos||{})[eq]||{};
+ const assigned=ROLES_EQUIPO.flatMap(r=>(roles[r.k]||[]).map(name=>String(name).trim()).filter(Boolean));
+ const people=state.personal||[];
+ const resolved=assigned.map(name=>{
+  const n=hpNormName(name),exact=people.filter(p=>hpNormName(p.nombre)===n);
+  if(exact.length===1)return {name:pName(exact[0]),person:exact[0]};
+  const first=n.split(/(?=[a-z])/)[0];
+  const partial=people.filter(p=>hpNormName(p.nombre)===n||hpNormName(p.nombre).startsWith(n));
+  if(partial.length===1)return {name:partial[0].nombre,person:partial[0]};
+  return {name,person:null};
+ });
+ return {eq,assigned:resolved};
+}
+function pName(p){return p?.nombre||'Integrante'}
 function hpDutyForDate(day){
+ const actual=hpDutyTeamForDate(day);
+ if(actual)return {info:{name:'Equipo '+actual.eq},people:actual.assigned.map(x=>x.person||{nombre:x.name})};
  const roster=[{match:'duvania',name:'Duvania Alcántara Castaño'},{match:'janet',name:'Janet Rodríguez Hernández'},{match:'meivel',name:'Meivel Caridad Pérez González'},{match:'katileydi',name:'Katileydi Chamizo Perdomo'}];
  const stamp=Date.parse(day+'T00:00:00Z'),base=Date.UTC(2026,11,19),idx=((Math.floor((stamp-base)/86400000)%4)+4)%4,info=roster[idx],people=state.personal||[];
  const leader=people.find(p=>hpNormName(p.nombre).includes(info.match)),team=leader?.equipo?people.filter(p=>String(p.equipo)===String(leader.equipo)):leader?[leader]:[];
