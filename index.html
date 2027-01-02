@@ -3902,6 +3902,12 @@ document.addEventListener('change',e=>{
   const view=e.target?.closest?.('.view');
   if(view)hpDraftSaveView(view.id.replace(/^view-/,''));
 },true);
+document.addEventListener('click',e=>{
+  const view=e.target?.closest?.('.view');
+  if(!view)return;
+  const module=view.id.replace(/^view-/,'');
+  if(HP_DRAFT_VIEWS.includes(module))Promise.resolve().then(()=>hpDraftSaveView(module));
+});
 window.addEventListener('pagehide',()=>{
   const view=document.querySelector('.view.active');
   if(view)hpDraftSaveView(view.id.replace(/^view-/,''));
