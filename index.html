@@ -648,6 +648,12 @@ body{padding:0!important}
 .hp-priority-icon{display:grid;place-items:center;width:43px;height:43px;border-radius:13px;font-size:24px;font-weight:800}.hp-priority-card strong{font-size:14px;line-height:1.2}.hp-priority-card small{font-size:10px;line-height:1.4;color:#6d8190}.hp-priority-go{margin-top:auto;font-size:10px;font-weight:800;color:#287a80}
 .hp-priority-memory .hp-priority-icon{background:#e8f2fb;color:#286c9a}.hp-priority-fugas .hp-priority-icon{background:#fff0ed;color:#c44f42}.hp-priority-auditor .hp-priority-icon{background:#e9f5f1;color:#237a67}
 @media(max-width:560px){.hp-priority-grid{grid-template-columns:1fr}.hp-priority-card{min-height:0;display:grid;grid-template-columns:48px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:12px}.hp-priority-icon{grid-row:1/3}.hp-priority-card strong{align-self:end}.hp-priority-card small{align-self:start}.hp-priority-go{display:none}.hp-duty-card{padding:16px}.hp-duty-next{width:100%}}
+
+/* Centro de notificaciones locales */
+.hp-notification-center{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:15px;margin:12px 0;box-shadow:var(--shadow)}
+.hp-notif-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}.hp-notif-head h3{margin:3px 0 2px;font-size:1.12em}.hp-notif-head p{margin:0;color:var(--g500);font-size:.82em}.hp-notif-count{background:#e8f1f4;color:#24566b;border-radius:20px;padding:5px 10px;font-size:.76em;font-weight:800;white-space:nowrap}
+.hp-notif-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px;background:var(--g50);border:1px solid var(--border);border-radius:12px}.hp-notif-field{min-width:0}.hp-notif-field label{display:block;font-size:.78em;font-weight:700;color:var(--txt2);margin:0 0 4px}.hp-notif-field input,.hp-notif-field select{width:100%;min-width:0;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--txt);font:inherit;font-size:.88em}.hp-notif-wide{grid-column:1/-1}.hp-notif-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.hp-notif-hint{grid-column:1/-1;font-size:.75em;color:var(--g500);line-height:1.4;margin:0}.hp-notif-list-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:15px 0 8px;font-size:.88em}.hp-notif-list-head span{color:var(--g500);font-size:.82em}.hp-notif-item{display:flex;gap:10px;align-items:flex-start;padding:11px 2px;border-top:1px solid var(--border)}.hp-notif-item-main{flex:1;min-width:0}.hp-notif-item-main strong{display:block;font-size:.9em;overflow-wrap:anywhere}.hp-notif-item-main p{margin:3px 0;color:var(--txt2);font-size:.8em;overflow-wrap:anywhere}.hp-notif-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.hp-notif-tag{font-size:.7em;padding:3px 7px;border-radius:20px;background:var(--g100);color:var(--txt2)}.hp-notif-item-actions{display:flex;flex-direction:column;gap:5px}.hp-notif-item-actions button{border:1px solid var(--border);background:var(--card);color:var(--txt2);border-radius:8px;padding:6px 8px;font-size:.74em;font-weight:700}.hp-notif-item-actions button.danger{color:var(--rojo);border-color:rgba(200,16,46,.25)}.hp-notif-empty{padding:15px;text-align:center;color:var(--g500);font-size:.85em;background:var(--g50);border-radius:10px}.hp-notif-disabled{opacity:.58}.hp-notif-done{text-decoration:line-through;color:var(--g500)}
+@media(max-width:520px){.hp-notification-center{padding:12px}.hp-notif-form{gap:8px;padding:10px}.hp-notif-actions .btn{flex:1}.hp-notif-item{gap:7px}.hp-notif-item-actions button{padding:7px 6px}}
 </style>
 </head>
 <body>
@@ -714,6 +720,21 @@ body{padding:0!important}
   </div>
   <div id="inicioBorrador"></div>
   <div id="hpDutyCallCard"></div>
+  <section class="hp-notification-center" id="hpNotificationCenter">
+    <div class="hp-notif-head"><div><span class="hp-eyebrow">ORGANIZACIÓN PERSONAL</span><h3>Centro de notificaciones</h3><p>Recordatorios locales de PediaHub</p></div><span class="hp-notif-count" id="hpNotifCount">0 activos</span></div>
+    <div class="hp-notif-form">
+      <div class="hp-notif-field hp-notif-wide"><label for="hpNotifTitle">Título del aviso</label><input id="hpNotifTitle" maxlength="55" placeholder="Ej. Revisar acuerdos del comité"></div>
+      <div class="hp-notif-field hp-notif-wide"><label for="hpNotifBody">Detalle breve</label><input id="hpNotifBody" maxlength="120" placeholder="Qué necesitas recordar"></div>
+      <div class="hp-notif-field"><label for="hpNotifModule">Módulo relacionado</label><select id="hpNotifModule"><option value="inicio">General</option><option value="guardias">Guardias y rotaciones</option><option value="personal">Personal</option><option value="auditor">Auditoría HC</option><option value="historial">Historial de auditorías</option><option value="fugas">Fugas hospitalarias</option><option value="pami">PAMI y lactantes</option><option value="farmacologia">Comité de Farmacología</option><option value="morbilidad">Comité de Morbilidad</option><option value="mortalidad">Comité de Mortalidad</option><option value="casos-preocupantes">Casos preocupantes</option><option value="calidad">Comité de Calidad</option><option value="reunion">Reunión de Departamento</option><option value="cronograma">Docencia</option><option value="calendario">Calendario</option><option value="medicamentos">Medicamentos</option><option value="mp-pacientes">Memoria Pediátrica</option><option value="notas">Notas de jefatura</option></select></div>
+      <div class="hp-notif-field"><label for="hpNotifRepeat">Frecuencia</label><select id="hpNotifRepeat"><option value="once">Una sola vez</option><option value="daily">Todos los días</option><option value="weekly">Cada semana</option><option value="monthly">Cada mes</option></select></div>
+      <div class="hp-notif-field"><label for="hpNotifDate">Fecha / referencia</label><input id="hpNotifDate" type="date"></div>
+      <div class="hp-notif-field"><label for="hpNotifTime">Hora</label><input id="hpNotifTime" type="time" value="08:00"></div>
+      <div class="hp-notif-actions"><button class="btn verde" type="button" onclick="hpNotificationAdd()">＋ Crear recordatorio</button><button class="btn gris" type="button" onclick="hpNotificationClearForm()">Limpiar</button></div>
+      <p class="hp-notif-hint">En los avisos semanales se utiliza el día de la semana elegido; en los mensuales, el día del mes (del 1 al 28). Evita incluir nombres o datos identificativos de pacientes.</p>
+    </div>
+    <div class="hp-notif-list-head"><strong>Mis recordatorios</strong><span id="hpNotifSubcount">Sin avisos</span></div>
+    <div id="hpNotificationList"><div class="hp-notif-empty">Todavía no has creado recordatorios.</div></div>
+  </section>
   <section class="hp-priority-section">
     <div class="hp-panel-head"><div><span class="hp-eyebrow">ACCESO INMEDIATO</span><h3>Módulos de uso frecuente</h3></div><span class="hp-panel-tag">Prioridad</span></div>
     <div class="hp-priority-grid">
@@ -4162,7 +4183,118 @@ async function mpPrint(id){
   <h2>FACTORES DE RIESGO</h2><p>${mpEsc(p.risks||'Sin información registrada.')}</p>
   <h2>HOSPITALIZACIONES EN HPJRM</h2>${episodes}
   <footer class="print-footer">Documento generado desde registros locales de PediaRegistro. Verificar la información antes de su utilización clínica.</footer>
-  <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div></main></body></html>`;
+  <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div></main>
+<script>
+/* Centro de notificaciones · persistencia local y programación Android */
+const HP_NOTIF_KEY='hpjrm_notification_center_v1';
+let hpNotifListenerReady=false;
+function hpNotifLoad(){try{const x=JSON.parse(localStorage.getItem(HP_NOTIF_KEY)||'[]');return Array.isArray(x)?x:[]}catch(e){return []}}
+function hpNotifSave(items){localStorage.setItem(HP_NOTIF_KEY,JSON.stringify(items))}
+function hpNotifEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function hpNotifModuleName(id){const el=document.querySelector('#hpNotifModule option[value="'+id+'"]');return el?.textContent||'General'}
+function hpNotifRepeatName(r){return ({once:'Una vez',daily:'Diario',weekly:'Semanal',monthly:'Mensual'})[r]||'Una vez'}
+function hpNotifEnsureListeners(){
+ if(hpNotifListenerReady||!window.HPJRMNotifications)return;
+ hpNotifListenerReady=true;
+ window.HPJRMNotifications.addListener('localNotificationActionPerformed',e=>{
+  const mod=e?.notification?.extra?.module;
+  if(mod&&document.getElementById('view-'+mod))navigateTo(mod);
+ });
+}
+function hpNotifId(){return Math.floor(1000000+Math.random()*1900000000)}
+function hpNotifScheduleShape(item){
+ const [hh,mm]=item.time.split(':').map(Number),d=new Date(item.date+'T12:00:00');
+ if(item.repeat==='once'){
+  const at=new Date(item.date+'T'+item.time+':00');
+  if(!Number.isFinite(at.getTime())||at.getTime()<=Date.now())throw new Error('La fecha y hora del aviso único deben estar en el futuro.');
+  return {at};
+ }
+ if(item.repeat==='daily')return {on:{hour:hh,minute:mm}};
+ if(item.repeat==='weekly')return {on:{weekday:d.getDay()+1,hour:hh,minute:mm}};
+ if(item.repeat==='monthly'){
+  const day=d.getDate();
+  if(day>28)throw new Error('Para evitar meses sin ese día, elige una fecha entre el 1 y el 28.');
+  return {on:{day,hour:hh,minute:mm}};
+ }
+ throw new Error('Frecuencia no válida.');
+}
+async function hpNotifPermission(){
+ const p=window.HPJRMNotifications;
+ if(!p)throw new Error('Esta función requiere la APK Android actualizada; no está disponible desde el navegador.');
+ let state=await p.checkPermissions();
+ if(state.display!=='granted')state=await p.requestPermissions();
+ if(state.display!=='granted')throw new Error('Debes permitir las notificaciones de PediaHub en Android.');
+ try{await p.createChannel({id:'hpjrm-reminders',name:'Recordatorios de PediaHub',description:'Avisos personales locales',importance:4,vibration:true});}catch(e){}
+ hpNotifEnsureListeners();
+}
+async function hpNotifSchedule(item){
+ await hpNotifPermission();
+ const schedule=hpNotifScheduleShape(item);
+ await window.HPJRMNotifications.schedule({notifications:[{
+  id:item.id,title:'PediaHub · '+item.title,body:item.body||'Tienes un recordatorio pendiente.',
+  schedule,channelId:'hpjrm-reminders',autoCancel:true,extra:{module:item.module,reminderId:item.id}
+ }]});
+}
+async function hpNotificationAdd(){
+ const title=$('hpNotifTitle')?.value.trim(),body=$('hpNotifBody')?.value.trim()||'Tienes un recordatorio pendiente.';
+ const module=$('hpNotifModule')?.value||'inicio',repeat=$('hpNotifRepeat')?.value||'once',date=$('hpNotifDate')?.value,time=$('hpNotifTime')?.value;
+ if(!title){alert('Escribe el título del recordatorio.');return}
+ if(!date||!time){alert('Selecciona la fecha de referencia y la hora.');return}
+ const item={id:hpNotifId(),title,body,module,repeat,date,time,enabled:true,createdAt:new Date().toISOString()};
+ try{
+  hpNotifScheduleShape(item);
+  await hpNotifSchedule(item);
+  const items=hpNotifLoad();items.push(item);hpNotifSave(items);
+  hpNotificationClearForm();hpNotificationRender();
+  toast('Recordatorio creado y programado','ok');
+ }catch(e){console.error('Centro de notificaciones',e);alert(e.message||'No se pudo programar el recordatorio.')}
+}
+function hpNotificationClearForm(){
+ if($('hpNotifTitle'))$('hpNotifTitle').value='';
+ if($('hpNotifBody'))$('hpNotifBody').value='';
+ if($('hpNotifModule'))$('hpNotifModule').value='inicio';
+ if($('hpNotifRepeat'))$('hpNotifRepeat').value='once';
+ if($('hpNotifDate'))$('hpNotifDate').value=new Date().toLocaleDateString('en-CA');
+ if($('hpNotifTime'))$('hpNotifTime').value='08:00';
+}
+function hpNotificationRender(){
+ const box=$('hpNotificationList');if(!box)return;
+ const items=hpNotifLoad().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ const active=items.filter(x=>x.enabled&&!x.done).length;
+ if($('hpNotifCount'))$('hpNotifCount').textContent=active+' activos';
+ if($('hpNotifSubcount'))$('hpNotifSubcount').textContent=items.length+' registrados';
+ if(!items.length){box.innerHTML='<div class="hp-notif-empty">Todavía no has creado recordatorios.</div>';return}
+ box.innerHTML=items.map(x=>{
+  const status=x.done?'Completado':x.enabled?'Activo':'Pausado';
+  return '<article class="hp-notif-item '+(!x.enabled||x.done?'hp-notif-disabled':'')+'"><div class="hp-notif-item-main"><strong class="'+(x.done?'hp-notif-done':'')+'">'+hpNotifEscape(x.title)+'</strong><p>'+hpNotifEscape(x.body)+'</p><div class="hp-notif-meta"><span class="hp-notif-tag">'+hpNotifEscape(hpNotifModuleName(x.module))+'</span><span class="hp-notif-tag">'+hpNotifEscape(hpNotifRepeatName(x.repeat))+'</span><span class="hp-notif-tag">'+hpNotifEscape(x.repeat==='once'?x.date:x.repeat==='weekly'?'Día '+new Date(x.date+'T12:00:00').toLocaleDateString('es',{weekday:'long'}):x.repeat==='monthly'?'Día '+Number(x.date.slice(-2)):'Diario')+' · '+hpNotifEscape(x.time)+'</span><span class="hp-notif-tag">'+status+'</span></div></div><div class="hp-notif-item-actions">'+(x.done?'':'<button type="button" onclick="hpNotificationToggle('+x.id+')">'+(x.enabled?'Pausar':'Activar')+'</button><button type="button" onclick="hpNotificationDone('+x.id+')">Completar</button>')+'<button type="button" class="danger" onclick="hpNotificationDelete('+x.id+')">Eliminar</button></div></article>';
+ }).join('');
+}
+async function hpNotificationToggle(id){
+ const items=hpNotifLoad(),x=items.find(a=>a.id===id);if(!x)return;
+ try{
+  if(x.enabled){await window.HPJRMNotifications?.cancel({notifications:[{id:x.id}]});x.enabled=false;}
+  else{x.done=false;x.enabled=true;await hpNotifSchedule(x);}
+  hpNotifSave(items);hpNotificationRender();toast(x.enabled?'Recordatorio activado':'Recordatorio pausado','ok');
+ }catch(e){alert(e.message||'No se pudo modificar el recordatorio.')}
+}
+async function hpNotificationDone(id){
+ const items=hpNotifLoad(),x=items.find(a=>a.id===id);if(!x)return;
+ try{await window.HPJRMNotifications?.cancel({notifications:[{id:x.id}]});x.enabled=false;x.done=true;hpNotifSave(items);hpNotificationRender();toast('Recordatorio completado','ok');}
+ catch(e){alert('No se pudo completar el recordatorio.')}
+}
+async function hpNotificationDelete(id){
+ if(!confirm('¿Eliminar este recordatorio?'))return;
+ const items=hpNotifLoad(),x=items.find(a=>a.id===id);
+ try{if(x)await window.HPJRMNotifications?.cancel({notifications:[{id:x.id}]});hpNotifSave(items.filter(a=>a.id!==id));hpNotificationRender();toast('Recordatorio eliminado','ok');}
+ catch(e){alert('No se pudo eliminar el recordatorio.')}
+}
+document.addEventListener('DOMContentLoaded',()=>{
+ hpNotificationClearForm();hpNotificationRender();
+ if(window.HPJRMNotifications)hpNotifEnsureListeners();
+});
+</script>
+
+</body></html>`;
   if(window.HPJRMPrinter?.printHtml){
     try{await window.HPJRMPrinter.printHtml({html});return;}
     catch(e){console.warn('No se pudo imprimir con el servicio nativo',e);}
