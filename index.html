@@ -362,6 +362,7 @@ body{padding:0!important}
  .hp-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
  .hp-module-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+.hp-pie-area{min-height:178px;display:flex;align-items:center;justify-content:center}.hp-pie-wrap{width:178px;max-width:100%;margin:0 auto}.hp-pie-wrap svg{width:100%;height:auto;display:block}.hp-pie-legend{justify-content:center}.hp-reminder-page{margin-bottom:16px}
 @media(max-width:760px){
  .hp-shell{grid-template-columns:minmax(0,1fr)}
  .hp-sidebar{position:fixed;z-index:500;left:0;top:0;bottom:0;width:270px;max-width:82vw;transform:translateX(-105%);transition:transform .22s ease;box-shadow:18px 0 40px #102b4030}
@@ -689,6 +690,7 @@ body{padding:0!important}
     <button class="hp-nav" data-view="cronograma" onclick="navigateTo('cronograma')"><i>◫</i><span>Cronograma docente</span></button>
     <button class="hp-nav" data-view="plantillas" onclick="navigateTo('plantillas')"><i>▧</i><span>Plantillas</span></button>
     <button class="hp-nav" data-view="notas" onclick="navigateTo('notas')"><i>✎</i><span>Notas</span></button>
+    <button class="hp-nav" data-view="notificaciones" onclick="navigateTo('notificaciones')"><i>◉</i><span>Centro de notificaciones</span></button>
     <div class="hp-side-bottom">
       <button class="hp-nav" data-view="config" onclick="navigateTo('config')"><i>⚙</i><span>Configuración</span></button>
       <button class="hp-nav" data-view="etica" onclick="navigateTo('etica')"><i>⌑</i><span>Ética y datos</span></button>
@@ -720,21 +722,6 @@ body{padding:0!important}
   </div>
   <div id="inicioBorrador"></div>
   <div id="hpDutyCallCard"></div>
-  <section class="hp-notification-center" id="hpNotificationCenter">
-    <div class="hp-notif-head"><div><span class="hp-eyebrow">ORGANIZACIÓN PERSONAL</span><h3>Centro de notificaciones</h3><p>Recordatorios locales de PediaHub</p></div><span class="hp-notif-count" id="hpNotifCount">0 activos</span></div>
-    <div class="hp-notif-form">
-      <div class="hp-notif-field hp-notif-wide"><label for="hpNotifTitle">Título del aviso</label><input id="hpNotifTitle" maxlength="55" placeholder="Ej. Revisar acuerdos del comité"></div>
-      <div class="hp-notif-field hp-notif-wide"><label for="hpNotifBody">Detalle breve</label><input id="hpNotifBody" maxlength="120" placeholder="Qué necesitas recordar"></div>
-      <div class="hp-notif-field"><label for="hpNotifModule">Módulo relacionado</label><select id="hpNotifModule"><option value="inicio">General</option><option value="guardias">Guardias y rotaciones</option><option value="personal">Personal</option><option value="auditor">Auditoría HC</option><option value="historial">Historial de auditorías</option><option value="fugas">Fugas hospitalarias</option><option value="pami">PAMI y lactantes</option><option value="farmacologia">Comité de Farmacología</option><option value="morbilidad">Comité de Morbilidad</option><option value="mortalidad">Comité de Mortalidad</option><option value="casos-preocupantes">Casos preocupantes</option><option value="calidad">Comité de Calidad</option><option value="reunion">Reunión de Departamento</option><option value="cronograma">Docencia</option><option value="calendario">Calendario</option><option value="medicamentos">Medicamentos</option><option value="mp-pacientes">Memoria Pediátrica</option><option value="notas">Notas de jefatura</option></select></div>
-      <div class="hp-notif-field"><label for="hpNotifRepeat">Frecuencia</label><select id="hpNotifRepeat"><option value="once">Una sola vez</option><option value="daily">Todos los días</option><option value="weekly">Cada semana</option><option value="monthly">Cada mes</option></select></div>
-      <div class="hp-notif-field"><label for="hpNotifDate">Fecha / referencia</label><input id="hpNotifDate" type="date"></div>
-      <div class="hp-notif-field"><label for="hpNotifTime">Hora</label><input id="hpNotifTime" type="time" value="08:00"></div>
-      <div class="hp-notif-actions"><button class="btn verde" type="button" onclick="hpNotificationAdd()">＋ Crear recordatorio</button><button class="btn gris" type="button" onclick="hpNotificationClearForm()">Limpiar</button></div>
-      <p class="hp-notif-hint">En los avisos semanales se utiliza el día de la semana elegido; en los mensuales, el día del mes (del 1 al 28). Evita incluir nombres o datos identificativos de pacientes.</p>
-    </div>
-    <div class="hp-notif-list-head"><strong>Mis recordatorios</strong><span id="hpNotifSubcount">Sin avisos</span></div>
-    <div id="hpNotificationList"><div class="hp-notif-empty">Todavía no has creado recordatorios.</div></div>
-  </section>
   <section class="hp-priority-section">
     <div class="hp-panel-head"><div><span class="hp-eyebrow">ACCESO INMEDIATO</span><h3>Módulos de uso frecuente</h3></div><span class="hp-panel-tag">Prioridad</span></div>
     <div class="hp-priority-grid">
@@ -750,6 +737,11 @@ body{padding:0!important}
       <div class="hp-panel-head"><div><span class="hp-eyebrow">EVOLUCIÓN</span><h3>Actividad registrada</h3></div><span class="hp-panel-tag">Últimos 6 meses</span></div>
       <div id="hpTrendChart" class="hp-chart-area"><div class="hp-empty">El gráfico se construirá con los registros disponibles.</div></div>
       <div class="hp-chart-legend"><span><i class="hp-dot-a"></i> Auditorías</span><span><i class="hp-dot-b"></i> PAMI</span><span><i class="hp-dot-c"></i> Fugas</span></div>
+    </section>
+    <section class="hp-panel hp-chart-panel hp-pie-panel">
+      <div class="hp-panel-head"><div><span class="hp-eyebrow">COMPOSICIÓN</span><h3>Actividad por área</h3></div><span class="hp-panel-tag">Últimos 6 meses</span></div>
+      <div id="hpActivityPie" class="hp-pie-area"><div class="hp-empty">El gráfico se construirá con los registros disponibles.</div></div>
+      <div class="hp-chart-legend hp-pie-legend"><span><i class="hp-dot-a"></i> Auditorías</span><span><i class="hp-dot-b"></i> PAMI</span><span><i class="hp-dot-c"></i> Fugas</span></div>
     </section>
     <section class="hp-panel hp-alert-panel">
       <div class="hp-panel-head"><div><span class="hp-eyebrow">SEGUIMIENTO</span><h3>Alertas y asuntos</h3></div><span class="hp-panel-icon">!</span></div>
@@ -785,6 +777,30 @@ body{padding:0!important}
 </section>
 
 
+<section class="view" id="view-notificaciones">
+  <div class="hp-page-intro"><div class="hp-eyebrow">ORGANIZACIÓN PERSONAL</div><h1>Centro de notificaciones</h1><p>Recordatorios locales para organizar la actividad del servicio.</p></div>
+  <section class="hp-reminder-card hp-reminder-page">
+    <span class="hp-reminder-kicker">AVISO DE GUARDIA</span><strong>Recordarme llamar a la guardia</strong><small>Notificación diaria en este dispositivo.</small>
+    <div class="hp-reminder-controls"><input type="time" id="hpDutyReminderTime" value="20:00" aria-label="Hora del recordatorio"><button class="btn verde" onclick="hpEnableDutyReminder()">Activar aviso</button><button class="btn gris" onclick="hpDisableDutyReminder()">Desactivar</button></div>
+    <div class="hp-reminder-status" id="hpReminderStatus">Aviso desactivado.</div>
+  </section>
+  <section class="hp-notification-center" id="hpNotificationCenter">
+    <div class="hp-notif-head"><div><span class="hp-eyebrow">ORGANIZACIÓN PERSONAL</span><h3>Centro de notificaciones</h3><p>Recordatorios locales de PediaHub</p></div><span class="hp-notif-count" id="hpNotifCount">0 activos</span></div>
+    <div class="hp-notif-form">
+      <div class="hp-notif-field hp-notif-wide"><label for="hpNotifTitle">Título del aviso</label><input id="hpNotifTitle" maxlength="55" placeholder="Ej. Revisar acuerdos del comité"></div>
+      <div class="hp-notif-field hp-notif-wide"><label for="hpNotifBody">Detalle breve</label><input id="hpNotifBody" maxlength="120" placeholder="Qué necesitas recordar"></div>
+      <div class="hp-notif-field"><label for="hpNotifModule">Módulo relacionado</label><select id="hpNotifModule"><option value="inicio">General</option><option value="guardias">Guardias y rotaciones</option><option value="personal">Personal</option><option value="auditor">Auditoría HC</option><option value="historial">Historial de auditorías</option><option value="fugas">Fugas hospitalarias</option><option value="pami">PAMI y lactantes</option><option value="farmacologia">Comité de Farmacología</option><option value="morbilidad">Comité de Morbilidad</option><option value="mortalidad">Comité de Mortalidad</option><option value="casos-preocupantes">Casos preocupantes</option><option value="calidad">Comité de Calidad</option><option value="reunion">Reunión de Departamento</option><option value="cronograma">Docencia</option><option value="calendario">Calendario</option><option value="medicamentos">Medicamentos</option><option value="mp-pacientes">Memoria Pediátrica</option><option value="notas">Notas de jefatura</option></select></div>
+      <div class="hp-notif-field"><label for="hpNotifRepeat">Frecuencia</label><select id="hpNotifRepeat"><option value="once">Una sola vez</option><option value="daily">Todos los días</option><option value="weekly">Cada semana</option><option value="monthly">Cada mes</option></select></div>
+      <div class="hp-notif-field"><label for="hpNotifDate">Fecha / referencia</label><input id="hpNotifDate" type="date"></div>
+      <div class="hp-notif-field"><label for="hpNotifTime">Hora</label><input id="hpNotifTime" type="time" value="08:00"></div>
+      <div class="hp-notif-actions"><button class="btn verde" type="button" onclick="hpNotificationAdd()">＋ Crear recordatorio</button><button class="btn gris" type="button" onclick="hpNotificationClearForm()">Limpiar</button></div>
+      <p class="hp-notif-hint">En los avisos semanales se utiliza el día de la semana elegido; en los mensuales, el día del mes (del 1 al 28). Evita incluir nombres o datos identificativos de pacientes.</p>
+    </div>
+    <div class="hp-notif-list-head"><strong>Mis recordatorios</strong><span id="hpNotifSubcount">Sin avisos</span></div>
+    <div id="hpNotificationList"><div class="hp-notif-empty">Todavía no has creado recordatorios.</div></div>
+  </section>
+
+</section>
 <section class="view" id="view-auditor">
   <div class="progress-sticky">
     <div class="pasos" id="auditorPasos"></div>
@@ -3884,7 +3900,7 @@ Object.assign(window, {
 <script>
 /* HPJRM HUB 4.0 · navegación de workspace y visualizaciones basadas en datos */
 const hpTitles={
- inicio:'Resumen ejecutivo',auditor:'Auditoría de historias clínicas',historial:'Historial de auditorías',
+ inicio:'Resumen ejecutivo',notificaciones:'Centro de notificaciones',auditor:'Auditoría de historias clínicas',historial:'Historial de auditorías',
  guardias:'Guardias y rotaciones',personal:'Personal del servicio',pami:'PAMI · Lactantes','pami-acta':'Acta semanal PAMI',
  medicamentos:'Disponibilidad de medicamentos',fugas:'Fugas hospitalarias',farmacologia:'Comité de Farmacología',
  morbilidad:'Comité de Morbilidad',mortalidad:'Comité de Mortalidad','casos-preocupantes':'Casos preocupantes',
@@ -3931,6 +3947,24 @@ function hpBuildTrend(){
    labels+=`<text x="${cx}" y="${H-7}" text-anchor="middle" font-size="10" fill="#82919c">${m.label}</text>`;
  });
  node.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Registros mensuales de auditorías, PAMI y fugas">${grid}${bars}${labels}</svg>`;
+}
+function hpBuildActivityPie(){
+ const node=$('hpActivityPie');if(!node)return;
+ const now=new Date(),start=new Date(now.getFullYear(),now.getMonth()-5,1);
+ const counts=[
+  (state.revisiones||[]).filter(x=>{const d=hpDateOf(x);return d&&d>=start&&d<=now}).length,
+  (state.pami||[]).filter(x=>{const d=hpDateOf(x);return d&&d>=start&&d<=now}).length,
+  (state.fugas||[]).filter(x=>{const d=hpDateOf(x);return d&&d>=start&&d<=now}).length
+ ];
+ const total=counts.reduce((a,b)=>a+b,0);
+ if(!total){node.innerHTML='<div class="hp-empty">Aún no hay actividad registrada en los últimos seis meses.</div>';return}
+ const colors=['#236c91','#26a18b','#d59a55'];let angle=-90,parts='';
+ counts.forEach((v,i)=>{if(!v)return;const end=angle+v/total*360;parts+='<path d="'+hpPieArc(100,100,76,angle,end)+'" fill="'+colors[i]+'" stroke="var(--card)" stroke-width="3"><title>'+['Auditorías','PAMI','Fugas'][i]+': '+v+'</title></path>';angle=end;});
+ node.innerHTML='<div class="hp-pie-wrap"><svg viewBox="0 0 200 200" role="img" aria-label="Distribución de actividad registrada"><circle cx="100" cy="100" r="76" fill="var(--g100)"/>'+parts+'<circle cx="100" cy="100" r="48" fill="var(--card)"/><text x="100" y="94" text-anchor="middle" font-size="23" font-weight="750" fill="var(--txt)">'+total+'</text><text x="100" y="112" text-anchor="middle" font-size="10" fill="var(--txt2)">registros</text></svg></div>';
+}
+function hpPieArc(cx,cy,r,start,end){
+ const rad=a=>a*Math.PI/180,x1=cx+r*Math.cos(rad(start)),y1=cy+r*Math.sin(rad(start)),x2=cx+r*Math.cos(rad(end)),y2=cy+r*Math.sin(rad(end));
+ const large=end-start>180?1:0;return "M "+cx+" "+cy+" L "+x1+" "+y1+" A "+r+" "+r+" 0 "+large+" 1 "+x2+" "+y2+" Z";
 }
 function hpNormName(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/^(dr\.?|dra\.?)\s*/,'').replace(/[^a-z0-9]/g,'');}
 function hpPhoneLink(p){
@@ -4011,6 +4045,7 @@ const hpLegacyRenderInicio=renderInicio;
 renderInicio=function(){
  hpLegacyRenderInicio();
  hpBuildTrend();
+ hpBuildActivityPie();
  hpRenderDutyCallCard();
  if($('hpToday'))$('hpToday').textContent=new Date().toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 };
