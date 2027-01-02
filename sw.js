@@ -2,7 +2,8 @@ const CACHE_NAME = 'hpjrm-servicio-pediatria-shell-v2';
 const BASE_PATH = new URL('./', self.registration.scope).pathname;
 const APP_SHELL = [
   BASE_PATH,
-  BASE_PATH + 'index.html',\n  BASE_PATH + 'vault-crypto.js',
+  BASE_PATH + 'index.html',
+  BASE_PATH + 'vault-crypto.js',
   BASE_PATH + 'manifest.json',
   BASE_PATH + 'logo-hpjrm-original.jpg',
   BASE_PATH + 'app-icon-192.png',
