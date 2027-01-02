@@ -3991,8 +3991,7 @@ function hpRenderDutyCallCard(){
  const node=$('hpDutyCallCard');if(!node)return;
  const d=hpGetCurrentDuty(),{now,info,next,leader,expired}=d;
  const date=now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
- const call=leader?.telefono?'<a class="hp-duty-call" href="tel:'+String(leader.telefono).replace(/[^0-9+]/g,'')+'">☎ &nbsp; LLAMAR A GUARDIA</a>':'<button class="hp-duty-call disabled" onclick="navigateTo(\'personal\')">＋ &nbsp; Añadir teléfono</button>';
- node.innerHTML='<section class="hp-duty-card hp-duty-card-compact"><div class="hp-duty-top"><span class="hp-duty-kicker">GUARDIA MÉDICA · 24 HORAS</span><span class="hp-duty-date">'+date+'</span></div><div class="hp-duty-person"><strong>'+(leader?esc(leader.nombre):info.name)+'</strong><small>Responsable de guardia · Próximo relevo: <b>'+next.name+'</b></small></div><div class="hp-duty-actions">'+call+'</div>'+(expired?'<div class="hp-duty-note">La rotación de referencia requiere actualización en Guardias.</div>':'')+'</section>';
+ node.innerHTML='<section class="hp-duty-card hp-duty-card-compact"><div class="hp-duty-top"><span class="hp-duty-kicker">GUARDIA MÉDICA · 24 HORAS</span><span class="hp-duty-date">'+date+'</span></div><div class="hp-duty-person"><strong>'+(leader?esc(leader.nombre):info.name)+'</strong><small>Responsable de guardia · Próximo relevo: <b>'+next.name+'</b></small></div>'+(expired?'<div class="hp-duty-note">La rotación de referencia requiere actualización en Guardias.</div>':'')+'</section>';
  hpRenderDutyFab();
 }
 function hpRenderDutyFab(){
