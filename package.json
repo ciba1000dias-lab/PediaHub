@@ -1,8 +1,8 @@
 {
-  "name": "pediahub-hpjrm",
+  "name": "hpjrm-servicio-pediatria",
   "version": "1.0.0",
   "private": true,
-  "description": "Aplicación local de gestión del Servicio de Pediatría del HPJRM",
+  "description": "Aplicación local del Servicio de Pediatría del HPJRM",
   "engines": {
     "node": ">=24"
   },
@@ -14,7 +14,9 @@
     "@capacitor/android": "9.2.1",
     "@capacitor/core": "9.2.1",
     "@capgo/capacitor-printer": "9.0.2",
-    "@capacitor/local-notifications": "9.0.1"
+    "@capacitor/local-notifications": "9.0.1",
+    "@aparajita/capacitor-biometric-auth": "10.0.0",
+    "@capacitor/app": "9.0.0"
   },
   "devDependencies": {
     "@capacitor/assets": "4.0.0",
