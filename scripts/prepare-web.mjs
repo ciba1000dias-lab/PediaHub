@@ -42,6 +42,15 @@ await sharp(iconSvg).resize(2732, 2732, { fit: 'contain', background }).png()
   .toFile(fileURLToPath(new URL('../assets/splash.png', import.meta.url)));
 
 await build({
+  entryPoints: [fileURLToPath(new URL('../vault-crypto-entry.js', import.meta.url))],
+  bundle: true,
+  platform: 'browser',
+  format: 'iife',
+  target: ['es2022'],
+  outfile: fileURLToPath(new URL('../www/vault-crypto.js', import.meta.url))
+});
+
+await build({
   entryPoints: [fileURLToPath(new URL('../native-bridge-entry.js', import.meta.url))],
   bundle: true,
   platform: 'browser',
