@@ -1,7 +1,7 @@
 {
-  "name": "PediaHub · HPJRM",
-  "short_name": "PediaHub",
-  "description": "Herramienta local de gestión del Servicio de Pediatría del Hospital Pediátrico Docente José Ramón Martínez Álvarez.",
+  "name": "HPJRM · Servicio de Pediatría",
+  "short_name": "HPJRM Pediatría",
+  "description": "Gestión local y privada del Servicio de Pediatría del Hospital Pediátrico Docente José Ramón Martínez Álvarez.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
