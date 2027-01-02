@@ -3996,7 +3996,7 @@ function hpRenderDutyCallCard(){
  hpRenderDutyFab();
 }
 function hpRenderDutyFab(){
- const menu=$('hpDutyFabMenu');if(!menu)return;
+ const menu=$('hpDutyFabPanel');if(!menu)return;
  const d=hpGetCurrentDuty(),people=[d.leader,...d.team].filter(Boolean),seen=new Set();
  const unique=people.filter(p=>{const k=hpNormName(p.nombre);if(!k||seen.has(k))return false;seen.add(k);return true});
  menu.innerHTML='<div class="hp-duty-fab-heading">Equipo de guardia</div>'+(unique.length?unique.map(p=>'<div class="hp-duty-fab-row">'+hpPhoneLink(p)+'</div>').join(''):'<div class="hp-duty-fab-empty">No hay integrantes vinculados al equipo actual. <button type="button" onclick="navigateTo(\'personal\');hpToggleDutyFab(false)">Revisar directorio</button></div>');
