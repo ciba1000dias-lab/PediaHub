@@ -679,6 +679,7 @@ body{padding:0!important}
     <button class="hp-nav" data-view="historial" onclick="navigateTo('historial')"><i>◷</i><span>Historial de auditorías</span></button>
     <button class="hp-nav" data-view="guardias" onclick="navigateTo('guardias')"><i>▦</i><span>Guardias y rotaciones</span></button>
     <button class="hp-nav" data-view="personal" onclick="navigateTo('personal')"><i>♙</i><span>Personal</span></button>
+    <button class="hp-nav" data-view="vacaciones" onclick="navigateTo('vacaciones')"><i>☀</i><span>Vacaciones</span></button>
     <button class="hp-nav" data-view="pami" onclick="navigateTo('pami')"><i>♡</i><span>PAMI · Lactantes</span></button>
     <button class="hp-nav" data-view="medicamentos" onclick="navigateTo('medicamentos')"><i>✚</i><span>Medicamentos</span></button>
     <button class="hp-nav" data-view="fugas" onclick="navigateTo('fugas')"><i>↗</i><span>Fugas hospitalarias</span></button>
@@ -862,6 +863,12 @@ body{padding:0!important}
     </div>
   </div>
   <div id="persLista"></div>
+</section>
+
+<section class="view" id="view-vacaciones">
+ <div class="hp-page-intro"><div class="hp-eyebrow">ORGANIZACIÓN DEL SERVICIO</div><h1>Vacaciones del personal</h1><p>Control de fechas de salida y reincorporación, con avisos anticipados.</p></div>
+ <div class="card azul"><div class="stat-grid" id="vacStats"></div><div class="btn-group"><button class="btn verde" onclick="abrirModalVacacion()">＋ Registrar vacaciones</button><button class="btn cyan" onclick="hpVacationEnableAlerts()">Activar avisos automáticos</button></div><div id="vacAvisoEstado" class="alert" style="margin-top:10px">Los avisos se programan siete días antes, a las 08:00.</div></div>
+ <div class="card"><div class="field"><label>Buscar integrante</label><input id="vacBuscar" placeholder="Nombre..." oninput="renderVacaciones()"></div><div class="field"><label>Mostrar</label><select id="vacFiltro" onchange="renderVacaciones()"><option value="todas">Todas las vacaciones</option><option value="proximas">Próximas y actuales</option><option value="finalizadas">Finalizadas</option></select></div></div><div id="vacLista"></div>
 </section>
 
 <section class="view" id="view-pami">
@@ -1318,6 +1325,13 @@ body{padding:0!important}
   </div>
 </div>
 
+<div class="modal-back" id="modalVacacion" onclick="if(event.target===this)cerrarModal('modalVacacion')"><div class="modal">
+ <div class="modal-head">☀ <span id="vacModalTitulo">Registrar vacaciones</span> <button class="x" onclick="cerrarModal('modalVacacion')">✕</button></div>
+ <div class="modal-body"><input type="hidden" id="vac_editId"><div class="field"><label>Nombre y apellidos *</label><input id="vac_nombre" list="vacPersonalOptions" placeholder="Nombre del trabajador"></div><datalist id="vacPersonalOptions"></datalist>
+ <div class="grid2"><div class="field"><label>Fecha de salida *</label><input type="date" id="vac_inicio"></div><div class="field"><label>Fecha de reincorporación *</label><input type="date" id="vac_fin"></div></div>
+ <div class="field"><label>Observaciones</label><textarea id="vac_obs" placeholder="Observaciones opcionales"></textarea></div><p class="hp-notif-hint">El aviso automático se programa siete días antes de la salida, a las 08:00.</p></div>
+ <div class="modal-foot"><button class="btn gris" onclick="cerrarModal('modalVacacion')">Cancelar</button><button class="btn verde" onclick="guardarVacacion()">Guardar</button></div></div></div>
+
 <div class="modal-back" id="modalFuga" onclick="if(event.target===this)cerrarModal('modalFuga')">
   <div class="modal wide">
     <div class="modal-head">🚪 <span id="fugaModalTitulo">Registrar fuga</span> <button class="x" onclick="cerrarModal('modalFuga')">✕</button></div>
@@ -1501,7 +1515,7 @@ const ROLES_EQUIPO = [
 const EMOJI_EQUIPO = {1:'🔴',2:'🟡',3:'🔵',4:'🟣'};
 
 const state = {
-  revisiones:[], guardiasConfig:null, personal:[], pami:[], notas:[],
+  revisiones:[], guardiasConfig:null, personal:[], pami:[], notas:[], vacaciones:[],
   cronograma:[], fugas:[], medicamentos:[], actasFarmacologia:[],
   actasCasos:[], actasMortalidad:[], actasMorbilidad:[], actasCalidad:[],
   actasReunion:[], actasPAMI:[], plantillas:[], borrador:null,
@@ -1515,11 +1529,12 @@ const state = {
   version:'6.2'
 };
 
+const HP_VACACIONES_INICIALES = [{"id":"vac-cal-1","nombre":"Daylen","inicio":"2027-01-01","fin":"2027-01-15","origen":"Calendario personal"},{"id":"vac-cal-2","nombre":"Janet","inicio":"2027-03-01","fin":"2027-03-15","origen":"Calendario personal"},{"id":"vac-cal-3","nombre":"Meybel","inicio":"2027-03-15","fin":"2027-03-30","origen":"Calendario personal"},{"id":"vac-cal-4","nombre":"Betty","inicio":"2026-11-08","fin":"2026-11-23","origen":"Calendario personal"},{"id":"vac-cal-5","nombre":"Rodney","inicio":"2026-11-05","fin":"2026-11-20","origen":"Calendario personal"},{"id":"vac-cal-6","nombre":"Rodney","inicio":"2027-03-31","fin":"2027-04-14","origen":"Calendario personal"},{"id":"vac-cal-7","nombre":"Dalia","inicio":"2026-11-02","fin":"2026-11-16","origen":"Calendario personal"},{"id":"vac-cal-8","nombre":"Duvania","inicio":"2026-11-01","fin":"2026-11-16","origen":"Calendario personal"},{"id":"vac-cal-9","nombre":"Azzeb","inicio":"2026-10-30","fin":"2026-11-13","origen":"Calendario personal"},{"id":"vac-cal-10","nombre":"Betty","inicio":"2027-04-15","fin":"2027-04-30","origen":"Calendario personal"},{"id":"vac-cal-11","nombre":"Azzeb","inicio":"2027-05-01","fin":"2027-05-15","origen":"Calendario personal"},{"id":"vac-cal-12","nombre":"Duvania","inicio":"2027-05-16","fin":"2027-05-31","origen":"Calendario personal"},{"id":"vac-cal-13","nombre":"Dalia","inicio":"2027-06-01","fin":"2027-06-15","origen":"Calendario personal"},{"id":"vac-cal-14","nombre":"Daylen","inicio":"2027-09-01","fin":"2027-09-15","origen":"Calendario personal"}];
 const KEYS = {
   main:'hpjrm_hub_v6_2', borrador:'hpjrm_borrador_v6_2', config:'hpjrm_config_v6_2',
   plantillas:'hpjrm_plantillas_v6_2', personal:'hpjrm_personal_v6_2', pami:'hpjrm_pami_v6_2',
   notas:'hpjrm_notas_v6_2', cronograma:'hpjrm_cronograma_v6_2', fugas:'hpjrm_fugas_v6_2',
-  medicamentos:'hpjrm_medicamentos_v6_2'
+  medicamentos:'hpjrm_medicamentos_v6_2', vacaciones:'hpjrm_vacaciones_v1'
 };
 
 function cargarDatos(){
@@ -1542,6 +1557,8 @@ function cargarDatos(){
     state.cronograma = JSON.parse(localStorage.getItem(KEYS.cronograma)||'[]');
     state.fugas = JSON.parse(localStorage.getItem(KEYS.fugas)||'[]');
     state.medicamentos = JSON.parse(localStorage.getItem(KEYS.medicamentos)||'[]');
+    state.vacaciones = JSON.parse(localStorage.getItem(KEYS.vacaciones)||'null');
+    if(!Array.isArray(state.vacaciones)||!state.vacaciones.length){state.vacaciones=HP_VACACIONES_INICIALES.map(x=>({...x}));guardarClave(KEYS.vacaciones,state.vacaciones);}
     state.plantillas = JSON.parse(localStorage.getItem(KEYS.plantillas)||'[]');
     state.borrador = JSON.parse(localStorage.getItem(KEYS.borrador)||'null');
     state.config = JSON.parse(localStorage.getItem(KEYS.config)||'{}');
@@ -1579,6 +1596,7 @@ function navigateTo(v){
   if(v==='historial') renderHistorial();
   if(v==='guardias') renderGuardias();
   if(v==='personal') renderPersonal();
+  if(v==='vacaciones') renderVacaciones();
   if(v==='pami') renderPAMI();
   if(v==='pami-acta') initPamiActa();
   if(v==='medicamentos') renderMedicamentos();
@@ -2527,6 +2545,50 @@ function imprimirGuardias(){
     <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div>
   </div>`;
   $('printArea').innerHTML=html; prepararTablasImpresion();  setTimeout(()=>hpjrmPrint(),350);
+}
+
+
+function hpVacDate(s){return s?new Date(s+'T12:00:00'):null}
+function hpVacFmt(s){const d=hpVacDate(s);return d?d.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}):'—'}
+function hpVacStatus(v){const now=hpNotifLocalDate();return now<v.inicio?'Próximas':now<=v.fin?'En curso':'Finalizadas'}
+function renderVacaciones(){
+ const list=$('vacLista');if(!list)return;
+ const q=($('vacBuscar')?.value||'').trim().toLowerCase(),filter=$('vacFiltro')?.value||'todas',now=hpNotifLocalDate();
+ const all=(state.vacaciones||[]).slice().sort((a,b)=>a.inicio.localeCompare(b.inicio));
+ const upcoming=all.filter(v=>v.fin>=now),active=all.filter(v=>v.inicio<=now&&v.fin>=now);
+ $('vacStats').innerHTML='<div class="stat-box"><div class="n">'+all.length+'</div><div class="l">Períodos registrados</div></div><div class="stat-box"><div class="n">'+upcoming.length+'</div><div class="l">Próximos o actuales</div></div><div class="stat-box"><div class="n">'+active.length+'</div><div class="l">De vacaciones hoy</div></div>';
+ const filtered=all.filter(v=>(!q||v.nombre.toLowerCase().includes(q))&&(filter==='todas'||(filter==='proximas'?v.fin>=now:v.fin<now)));
+ list.innerHTML=filtered.length?filtered.map(v=>'<article class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div style="min-width:0;flex:1"><strong>'+esc(v.nombre)+'</strong><div style="margin:7px 0;color:var(--txt2);font-size:.9em">Salida: <b>'+hpVacFmt(v.inicio)+'</b><br>Reincorporación: <b>'+hpVacFmt(v.fin)+'</b></div><span class="hp-notif-tag">'+hpVacStatus(v)+'</span>'+(v.obs?'<p>'+esc(v.obs)+'</p>':'')+'</div><div class="btn-group"><button class="btn sm cyan" onclick="editarVacacion(&quot;'+v.id+'&quot;)">Editar</button><button class="btn sm rojo" onclick="eliminarVacacion(&quot;'+v.id+'&quot;)">Eliminar</button></div></div></article>').join(''):'<div class="alert">No hay vacaciones en esta selección.</div>';
+ if($('vacPersonalOptions'))$('vacPersonalOptions').innerHTML=(state.personal||[]).map(p=>'<option value="'+esc(p.nombre)+'">').join('');
+ const enabled=localStorage.getItem('hpjrm_vacation_alerts')==='1';
+ $('vacAvisoEstado').textContent=enabled?'Avisos automáticos activados. Se programan siete días antes de cada salida.':'Activa los avisos automáticos para recibir una notificación siete días antes de cada salida.';
+ if(enabled)hpVacScheduleUpcoming();
+}
+function abrirModalVacacion(){$('vacModalTitulo').textContent='Registrar vacaciones';$('vac_editId').value='';$('vac_nombre').value='';$('vac_inicio').value='';$('vac_fin').value='';$('vac_obs').value='';abrirModal('modalVacacion')}
+function editarVacacion(id){const v=state.vacaciones.find(x=>x.id===id);if(!v)return;abrirModalVacacion();$('vacModalTitulo').textContent='Editar vacaciones';$('vac_editId').value=id;$('vac_nombre').value=v.nombre;$('vac_inicio').value=v.inicio;$('vac_fin').value=v.fin;$('vac_obs').value=v.obs||''}
+function guardarVacacion(){
+ const id=$('vac_editId').value,nombre=$('vac_nombre').value.trim(),inicio=$('vac_inicio').value,fin=$('vac_fin').value,obs=$('vac_obs').value.trim();
+ if(!nombre||!inicio||!fin){alert('Completa nombre, salida y reincorporación.');return}
+ if(fin<inicio){alert('La reincorporación no puede ser anterior a la salida.');return}
+ const old=state.vacaciones.find(x=>x.id===id),v={id:id||'vac-'+Date.now(),nombre,inicio,fin,obs,origen:'PediaHub'};
+ if(old)Object.assign(old,v);else state.vacaciones.push(v);
+ guardarClave(KEYS.vacaciones,state.vacaciones);cerrarModal('modalVacacion');renderVacaciones();
+ if(localStorage.getItem('hpjrm_vacation_alerts')==='1')hpVacScheduleUpcoming();
+ toast('Vacaciones guardadas','ok');
+}
+function eliminarVacacion(id){confirmar('¿Eliminar este período de vacaciones?',()=>{state.vacaciones=state.vacaciones.filter(v=>v.id!==id);guardarClave(KEYS.vacaciones,state.vacaciones);renderVacaciones();toast('Período eliminado','ok')})}
+async function hpVacationEnableAlerts(){try{await hpNotifPermission();localStorage.setItem('hpjrm_vacation_alerts','1');await hpVacScheduleUpcoming();renderVacaciones();toast('Avisos de vacaciones activados','ok')}catch(e){alert(e.message||'No se pudieron activar los avisos.')}}
+async function hpVacScheduleUpcoming(){
+ if(!window.HPJRMNotifications)return;const now=hpNotifLocalDate();
+ for(const v of (state.vacaciones||[])){
+  if(v.fin<now||v.inicio<=now||v.avisoProgramado)continue;
+  const d=hpVacDate(v.inicio);d.setDate(d.getDate()-7);
+  const date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  if(date<now)continue;
+  const id=1500000000+Array.from(String(v.id)).reduce((a,c)=>(a*31+c.charCodeAt(0))%400000000,7);
+  try{await hpNotifSchedule({id,title:'Vacaciones próximas',body:v.nombre+' inicia sus vacaciones dentro de una semana. Revisa la cobertura del servicio.',module:'vacaciones',repeat:'once',date,time:'08:00'});v.avisoProgramado=true;v.avisoId=id;guardarClave(KEYS.vacaciones,state.vacaciones)}
+  catch(e){console.warn('Aviso de vacaciones no programado',v.nombre,e)}
+ }
 }
 
 function renderPersonal(){
