@@ -2597,8 +2597,8 @@ function hpVacBefore(s){const d=hpVacDate(s);if(!d)return '';d.setDate(d.getDate
 function hpRenderVacationTicker(){
  const node=$('hpVacationTicker');if(!node)return;
  const today=hpNotifLocalDate(),items=(state.vacaciones||[]).filter(v=>{
-  const start=String(v.inicio||''),back=String(v.fin||v.ultimoDia||'');
-  return start&&back&&back>=today;
+  const start=String(v.inicio||''),back=String(v.fin||'');
+  return start&&back&&start<=today&&today<back;
  }).sort((a,b)=>String(a.inicio).localeCompare(String(b.inicio))).map(v=>{
   const p=hpVacPersonFor(v),name=p?.nombre||v.nombre||'Integrante sin identificar',last=v.ultimoDia||hpVacBefore(v.fin)||v.fin;
   return {name,start:v.inicio,last};
@@ -2607,7 +2607,7 @@ function hpRenderVacationTicker(){
  const label=x=>{const d=hpVacDate(x);return d?d.toLocaleDateString('es-ES',{day:'2-digit',month:'short'}):x};
  const content=items.map(x=>'<span class="hp-vacation-ticker-item">'+esc(x.name)+' · DEL '+esc(label(x.start))+' AL '+esc(label(x.last))+'</span>').join('');
  node.hidden=false;
- node.innerHTML='<div class="hp-vacation-ticker-label">VACACIONES</div><div class="hp-vacation-ticker-window"><div class="hp-vacation-ticker-track">'+content+content+'</div></div>';
+ node.innerHTML='<div class="hp-vacation-ticker-label">VACACIONES HOY</div><div class="hp-vacation-ticker-window"><div class="hp-vacation-ticker-track">'+content+content+'</div></div>';
 }
 function hpVacPersonFor(v){
  const people=state.personal||[];
