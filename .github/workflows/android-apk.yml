@@ -37,6 +37,9 @@ jobs:
       - name: Crear plataforma Android
         run: npx cap add android
 
+      - name: Habilitar programación de alarmas exactas
+        run: node scripts/patch-android-manifest.mjs
+
       - name: Generar recursos Android desde el emblema original
         run: npx @capacitor/assets generate --android
 
