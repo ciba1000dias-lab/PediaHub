@@ -4236,21 +4236,6 @@ async function mpPrint(id){
   <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div></main>
 
 
-
-<div id="hpDutyFab" hidden>
- <div id="hpDutyFabPanel" hidden role="dialog" aria-label="Equipo de guardia"></div>
- <button id="hpDutyFabButton" type="button" aria-label="Abrir teléfonos del equipo de guardia" aria-expanded="false" onclick="hpToggleDutyFab()" title="Llamar al equipo de guardia">☎</button>
-</div>
-
-<script>
-(function(){
- const priorNavigate=window.navigateTo;
- window.navigateTo=function(v){priorNavigate(v);hpSyncDutyFab();};
- document.addEventListener('DOMContentLoaded',hpSyncDutyFab);
- document.addEventListener('keydown',e=>{if(e.key==='Escape')hpToggleDutyFab(false)});
- document.addEventListener('click',e=>{const root=$('hpDutyFab');if(root&&!root.contains(e.target))hpToggleDutyFab(false)});
-})();
-</script>
 </body></html>`;
   if(window.HPJRMPrinter?.printHtml){
     try{await window.HPJRMPrinter.printHtml({html});return;}
@@ -4387,6 +4372,21 @@ document.addEventListener('DOMContentLoaded',()=>{
  hpNotificationClearForm();hpNotificationRender();
  if(window.HPJRMNotifications)hpNotifEnsureListeners();
 });
+</script>
+
+<div id="hpDutyFab" hidden>
+ <div id="hpDutyFabPanel" hidden role="dialog" aria-label="Equipo de guardia"></div>
+ <button id="hpDutyFabButton" type="button" aria-label="Abrir teléfonos del equipo de guardia" aria-expanded="false" onclick="hpToggleDutyFab()" title="Llamar al equipo de guardia">☎</button>
+</div>
+
+<script>
+(function(){
+ const priorNavigate=window.navigateTo;
+ window.navigateTo=function(v){priorNavigate(v);hpSyncDutyFab();};
+ document.addEventListener('DOMContentLoaded',hpSyncDutyFab);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')hpToggleDutyFab(false)});
+ document.addEventListener('click',e=>{const root=$('hpDutyFab');if(root&&!root.contains(e.target))hpToggleDutyFab(false)});
+})();
 </script>
 </body>
 </html>
