@@ -1566,7 +1566,7 @@ const EMOJI_EQUIPO = {1:'🔴',2:'🟡',3:'🔵',4:'🟣'};
 
 const state = {
   revisiones:[], guardiasConfig:null, personal:[], pami:[], notas:[], vacaciones:[],
-  cronograma:[], fugas:[], medicamentos:[], actasFarmacologia:[],
+  cronograma:[], fugas:[], medicamentos:[], actasFarmacologia:[], subcomiteAntimicrobianos:[],
   actasCasos:[], actasMortalidad:[], actasMorbilidad:[], actasCalidad:[],
   actasReunion:[], actasPAMI:[], plantillas:[], borrador:null,
   revisionActualId:null, revisionActual:null,
@@ -1594,6 +1594,7 @@ function cargarDatos(){
       revisiones: m.revisiones||[],
       guardiasConfig: m.guardiasConfig||null,
       actasFarmacologia: m.actasFarmacologia||[],
+      subcomiteAntimicrobianos: m.subcomiteAntimicrobianos||[],
       actasCasos: m.actasCasos||[],
       actasMortalidad: m.actasMortalidad||[],
       actasMorbilidad: m.actasMorbilidad||[],
@@ -1622,7 +1623,7 @@ function guardarDatos(){
   try{
     localStorage.setItem(KEYS.main, JSON.stringify({
       revisiones:state.revisiones, guardiasConfig:state.guardiasConfig,
-      actasFarmacologia:state.actasFarmacologia, actasCasos:state.actasCasos,
+      actasFarmacologia:state.actasFarmacologia, subcomiteAntimicrobianos:state.subcomiteAntimicrobianos, actasCasos:state.actasCasos,
       actasMortalidad:state.actasMortalidad, actasMorbilidad:state.actasMorbilidad,
       actasCalidad:state.actasCalidad, actasReunion:state.actasReunion,
       actasPAMI:state.actasPAMI
@@ -3195,9 +3196,10 @@ function renderFarmacologia(){
     <div class="section-title" style="font-size:.95em">⚠️ Tarjetas RAM</div>
     <div id="fm_ramWrap"></div>
     <button class="btn amarillo block" onclick="fmAgregarRAM()">➕ Añadir RAM</button>
-    <div class="section-title" style="font-size:.95em">📅 Subcomité de Antimicrobianos</div>
+    <div class="section-title" style="font-size:.95em">📅 Registro independiente · Subcomité de Antimicrobianos</div>
+    <p style="font-size:.82em;color:var(--txt2)">Cada discusión se guarda automáticamente en el dispositivo. Puedes salir, volver y continuar sin generar el acta general.</p>
     <div id="fm_subWrap"></div>
-    <button class="btn morado block" onclick="fmAgregarSub()">➕ Añadir sesión</button>
+    <button class="btn morado block" onclick="fmAgregarSub()">➕ Nueva discusión / sesión</button>
     <div class="section-title" style="font-size:.95em">📝 Acuerdos y recomendaciones</div>
     <textarea id="fm_acuerdos" style="min-height:100px"></textarea>
     <div class="grid2" style="margin-top:8px">
@@ -3213,6 +3215,7 @@ function renderFarmacologia(){
   <div id="fm_hist"></div>`;
   $('fmContenido').innerHTML=html;
   state.fmCasoCount=0; state.fmRAMCount=0; state.fmSubcomiteCount=0;
+  (state.subcomiteAntimicrobianos||[]).forEach(fmAgregarSub);
   renderFmHist();
 }
 function fmAgregarCaso(){
@@ -3241,16 +3244,34 @@ function fmAgregarRAM(){
     <button class="btn sm rojo" onclick="this.parentElement.remove()">🗑️</button>`;
   $('fm_ramWrap').appendChild(d);
 }
-function fmAgregarSub(){
+function fmAgregarSub(registro=null){
   state.fmSubcomiteCount++;
   const i=state.fmSubcomiteCount;
-  const d=document.createElement('div'); d.className='card'; d.style.cssText='background:var(--g50);padding:8px;margin-bottom:6px';
-  d.innerHTML=`<b style="font-size:.85em">Sesión ${i}</b>
-    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Fecha</label><input type="date" class="fm-s-fecha"></div>
-    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Cambios analizados</label><textarea class="fm-s-cambios" style="min-height:50px"></textarea></div>
-    <div class="field" style="margin:4px 0"><label style="font-size:.75em">Resumen</label><textarea class="fm-s-resumen" style="min-height:50px"></textarea></div>
-    <button class="btn sm rojo" onclick="this.parentElement.remove()">🗑️</button>`;
+  const item=registro||{id:uuid(),fecha:hoyISO(),cambios:'',resumen:''};
+  if(!state.subcomiteAntimicrobianos.some(x=>x.id===item.id)) state.subcomiteAntimicrobianos.push(item);
+  const d=document.createElement('div'); d.className='card fm-sub-card'; d.dataset.subId=item.id; d.style.cssText='background:var(--g50);padding:10px;margin-bottom:8px';
+  d.innerHTML=`<b style="font-size:.9em">Discusión / sesión ${i}</b>
+    <div class="field" style="margin:6px 0"><label style="font-size:.8em">Fecha</label><input type="date" class="fm-s-fecha" value="${esc(item.fecha||'')}" onchange="fmGuardarSub(this)"></div>
+    <div class="field" style="margin:6px 0"><label style="font-size:.8em">Cambios analizados</label><textarea class="fm-s-cambios" style="min-height:65px" oninput="fmGuardarSub(this)">${esc(item.cambios||'')}</textarea></div>
+    <div class="field" style="margin:6px 0"><label style="font-size:.8em">Resumen de la discusión</label><textarea class="fm-s-resumen" style="min-height:75px" oninput="fmGuardarSub(this)">${esc(item.resumen||'')}</textarea></div>
+    <div class="fm-sub-status" style="font-size:.72em;color:var(--verde)">Guardado en este dispositivo</div>
+    <button class="btn sm rojo" style="margin-top:6px" onclick="fmEliminarSub(this)">Eliminar registro</button>`;
   $('fm_subWrap').appendChild(d);
+  if(!registro) fmGuardarSub(d.querySelector('.fm-s-fecha'));
+}
+function fmGuardarSub(el){
+  const d=el.closest('.fm-sub-card'); if(!d)return;
+  const id=d.dataset.subId;
+  const item={id,fecha:d.querySelector('.fm-s-fecha').value,cambios:d.querySelector('.fm-s-cambios').value,resumen:d.querySelector('.fm-s-resumen').value,actualizado:new Date().toISOString()};
+  const i=state.subcomiteAntimicrobianos.findIndex(x=>x.id===id);
+  if(i>=0)state.subcomiteAntimicrobianos[i]=item;else state.subcomiteAntimicrobianos.push(item);
+  guardarDatos();
+  const status=d.querySelector('.fm-sub-status');if(status)status.textContent='Guardado automáticamente · '+new Date().toLocaleTimeString();
+}
+function fmEliminarSub(el){
+  const d=el.closest('.fm-sub-card');if(!d)return;
+  state.subcomiteAntimicrobianos=state.subcomiteAntimicrobianos.filter(x=>x.id!==d.dataset.subId);
+  guardarDatos();d.remove();
 }
 function generarActaFarmacologia(){
   const casos=[...document.querySelectorAll('#fm_casosWrap > div')].map(d=>({
@@ -4183,7 +4204,7 @@ Object.assign(window, {
   initPamiActa, generarActaPAMI,
   tabMedicamento, renderMedicamentos, abrirModalMedicamento, editarMedicamento, guardarMedicamento, eliminarMedicamento, exportarMedicamentosCSV,
   renderFugas, abrirModalFuga, editarFuga, guardarFuga, eliminarFuga, exportarFugasCSV, generarReporteFugas,
-  renderFarmacologia, fmAgregarCaso, fmAgregarRAM, fmAgregarSub, generarActaFarmacologia,
+  renderFarmacologia, fmAgregarCaso, fmAgregarRAM, fmAgregarSub, fmGuardarSub, fmEliminarSub, generarActaFarmacologia,
   renderMorbilidad, mbAgregarCaso, generarActaMorbilidad,
   renderMortalidad, moCalcTasa, moAgregarCaso, generarActaMortalidad,
   renderCasosPreocupantes, cpAgregarCaso, generarActaCasos,
