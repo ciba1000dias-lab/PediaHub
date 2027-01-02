@@ -655,6 +655,10 @@ body{padding:0!important}
 .hp-notif-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}.hp-notif-head h3{margin:3px 0 2px;font-size:1.12em}.hp-notif-head p{margin:0;color:var(--g500);font-size:.82em}.hp-notif-count{background:#e8f1f4;color:#24566b;border-radius:20px;padding:5px 10px;font-size:.76em;font-weight:800;white-space:nowrap}
 .hp-notif-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px;background:var(--g50);border:1px solid var(--border);border-radius:12px}.hp-notif-field{min-width:0}.hp-notif-field label{display:block;font-size:.78em;font-weight:700;color:var(--txt2);margin:0 0 4px}.hp-notif-field input,.hp-notif-field select{width:100%;min-width:0;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--txt);font:inherit;font-size:.88em}.hp-notif-wide{grid-column:1/-1}.hp-notif-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.hp-notif-hint{grid-column:1/-1;font-size:.75em;color:var(--g500);line-height:1.4;margin:0}.hp-notif-list-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:15px 0 8px;font-size:.88em}.hp-notif-list-head span{color:var(--g500);font-size:.82em}.hp-notif-item{display:flex;gap:10px;align-items:flex-start;padding:11px 2px;border-top:1px solid var(--border)}.hp-notif-item-main{flex:1;min-width:0}.hp-notif-item-main strong{display:block;font-size:.9em;overflow-wrap:anywhere}.hp-notif-item-main p{margin:3px 0;color:var(--txt2);font-size:.8em;overflow-wrap:anywhere}.hp-notif-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.hp-notif-tag{font-size:.7em;padding:3px 7px;border-radius:20px;background:var(--g100);color:var(--txt2)}.hp-notif-item-actions{display:flex;flex-direction:column;gap:5px}.hp-notif-item-actions button{border:1px solid var(--border);background:var(--card);color:var(--txt2);border-radius:8px;padding:6px 8px;font-size:.74em;font-weight:700}.hp-notif-item-actions button.danger{color:var(--rojo);border-color:rgba(200,16,46,.25)}.hp-notif-empty{padding:15px;text-align:center;color:var(--g500);font-size:.85em;background:var(--g50);border-radius:10px}.hp-notif-disabled{opacity:.58}.hp-notif-done{text-decoration:line-through;color:var(--g500)}
 @media(max-width:520px){.hp-notification-center{padding:12px}.hp-notif-form{gap:8px;padding:10px}.hp-notif-actions .btn{flex:1}.hp-notif-item{gap:7px}.hp-notif-item-actions button{padding:7px 6px}}
+
+/* Acceso flotante al directorio de guardia: solo en el Dashboard */
+.hp-duty-card-compact{padding:15px 17px;margin-bottom:12px}.hp-duty-card-compact .hp-duty-person{margin:9px 0}.hp-duty-card-compact .hp-duty-person strong{font-size:clamp(21px,4.6vw,27px)}.hp-duty-card-compact .hp-duty-person small{margin-top:4px}.hp-duty-card-compact .hp-duty-actions{margin-top:8px}.hp-duty-card-compact .hp-duty-call{min-height:43px;padding:9px 15px}
+#hpDutyFab[hidden],#hpDutyFabPanel[hidden]{display:none!important}#hpDutyFab{position:fixed;right:max(17px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:80}#hpDutyFabButton{width:59px;height:59px;border:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#168b69,#086747);color:#fff;font-size:27px;box-shadow:0 7px 22px #073f2d55,0 0 0 5px #168b6920;cursor:pointer;animation:hpDutyPulse 2.8s ease-in-out infinite}#hpDutyFabButton:focus-visible{outline:3px solid #f0b94b;outline-offset:4px}@keyframes hpDutyPulse{0%,100%{box-shadow:0 7px 22px #073f2d55,0 0 0 4px #168b691c}50%{box-shadow:0 7px 24px #073f2d66,0 0 0 9px #168b690c}}#hpDutyFabPanel{position:absolute;right:0;bottom:72px;width:min(300px,calc(100vw - 28px));max-height:min(55vh,390px);overflow:auto;padding:13px 14px;border:1px solid #dce6e8;border-radius:16px;background:#fff;color:#203d50;box-shadow:0 14px 38px #102f4733}#hpDutyFabPanel .hp-duty-fab-heading{font-size:11px;font-weight:850;letter-spacing:.8px;text-transform:uppercase;color:#587487;padding:2px 2px 8px}#hpDutyFabPanel .hp-duty-fab-row{padding:8px 2px;border-top:1px solid #edf1f3}#hpDutyFabPanel .hp-team-name{color:#203d50;font-size:13px}#hpDutyFabPanel .hp-team-name small{color:#7b8992}#hpDutyFabPanel .hp-duty-fab-empty{font-size:12px;line-height:1.5;color:#617481}#hpDutyFabPanel .hp-duty-fab-empty button{display:block;margin-top:8px;border:0;background:#eaf3f2;color:#176b59;padding:8px 10px;border-radius:8px;font-weight:750}@media(prefers-reduced-motion:reduce){#hpDutyFabButton{animation:none}}
 </style>
 </head>
 <body>
@@ -3975,18 +3979,35 @@ function hpPhoneLink(p){
  if(!dial)return '<span class="hp-team-name">'+name+' <small>Sin teléfono</small></span>';
  return '<a class="hp-team-name hp-team-link" href="tel:'+dial+'" aria-label="Llamar a '+name+'">'+name+' <span>☎</span></a>';
 }
-function hpRenderDutyCallCard(){
- const node=$('hpDutyCallCard');if(!node)return;
+function hpGetCurrentDuty(){
  const roster=[{match:'duvania',name:'Duvania Alcántara Castaño'},{match:'janet',name:'Janet Rodríguez Hernández'},{match:'meivel',name:'Meivel Caridad Pérez González'},{match:'katileydi',name:'Katileydi Chamizo Perdomo'}];
  const now=new Date(),base=Date.UTC(2026,11,19),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
  const day=Math.floor((today-base)/86400000),idx=((day%4)+4)%4,info=roster[idx],next=roster[(idx+1)%4],people=state.personal||[];
  const leader=people.find(p=>hpNormName(p.nombre).includes(info.match));
  const team=leader?.equipo?people.filter(p=>String(p.equipo)===String(leader.equipo)&&p.id!==leader.id):[];
- const date=now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}),expired=today>Date.UTC(2027,2,1);
- const call=leader?.telefono?'<a class="hp-duty-call" href="tel:'+String(leader.telefono).replace(/[^0-9+]/g,'')+'">☎ &nbsp; LLAMAR A GUARDIA</a>':'<button class="hp-duty-call disabled" onclick="navigateTo(\'personal\')">＋ &nbsp; Añadir teléfono de guardia</button>';
- const members=team.length?team.map(p=>'<div class="hp-team-row">'+hpPhoneLink(p)+'</div>').join(''):'<div class="hp-team-empty">No hay otros integrantes asignados a este equipo.</div>';
- node.innerHTML='<section class="hp-duty-card"><div class="hp-duty-top"><span class="hp-duty-kicker">GUARDIA MÉDICA · 24 HORAS</span><span class="hp-duty-date">'+date+'</span></div><div class="hp-duty-person"><strong>'+(leader?esc(leader.nombre):info.name)+'</strong><small>Jefa / responsable de guardia de hoy</small></div><div class="hp-duty-actions">'+call+'<span class="hp-duty-next">Próximo relevo: <b>'+next.name+'</b></span></div><div class="hp-duty-note">'+(expired?'La rotación de referencia requiere actualización. Revisa Guardias y rotaciones.':leader?.telefono?'Contacto disponible en el directorio local.':'Añade el teléfono de la responsable en Personal.')+'</div><div class="hp-duty-team"><b>Otros integrantes del equipo '+(leader?.equipo||'')+'</b>'+members+'</div></section>';
+ return {now,today,info,next,leader,team,expired:today>Date.UTC(2027,2,1)};
 }
+function hpRenderDutyCallCard(){
+ const node=$('hpDutyCallCard');if(!node)return;
+ const d=hpGetCurrentDuty(),{now,info,next,leader,expired}=d;
+ const date=now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+ const call=leader?.telefono?'<a class="hp-duty-call" href="tel:'+String(leader.telefono).replace(/[^0-9+]/g,'')+'">☎ &nbsp; LLAMAR A GUARDIA</a>':'<button class="hp-duty-call disabled" onclick="navigateTo(\'personal\')">＋ &nbsp; Añadir teléfono</button>';
+ node.innerHTML='<section class="hp-duty-card hp-duty-card-compact"><div class="hp-duty-top"><span class="hp-duty-kicker">GUARDIA MÉDICA · 24 HORAS</span><span class="hp-duty-date">'+date+'</span></div><div class="hp-duty-person"><strong>'+(leader?esc(leader.nombre):info.name)+'</strong><small>Responsable de guardia · Próximo relevo: <b>'+next.name+'</b></small></div><div class="hp-duty-actions">'+call+'</div>'+(expired?'<div class="hp-duty-note">La rotación de referencia requiere actualización en Guardias.</div>':'')+'</section>';
+ hpRenderDutyFab();
+}
+function hpRenderDutyFab(){
+ const menu=$('hpDutyFabMenu');if(!menu)return;
+ const d=hpGetCurrentDuty(),people=[d.leader,...d.team].filter(Boolean),seen=new Set();
+ const unique=people.filter(p=>{const k=hpNormName(p.nombre);if(!k||seen.has(k))return false;seen.add(k);return true});
+ menu.innerHTML='<div class="hp-duty-fab-heading">Equipo de guardia</div>'+(unique.length?unique.map(p=>'<div class="hp-duty-fab-row">'+hpPhoneLink(p)+'</div>').join(''):'<div class="hp-duty-fab-empty">No hay integrantes vinculados al equipo actual. <button type="button" onclick="navigateTo(\'personal\');hpToggleDutyFab(false)">Revisar directorio</button></div>');
+}
+function hpToggleDutyFab(force){
+ const panel=$('hpDutyFabPanel'),btn=$('hpDutyFabButton');if(!panel||!btn)return;
+ const open=typeof force==='boolean'?force:panel.hidden;
+ panel.hidden=!open;btn.setAttribute('aria-expanded',String(open));
+ if(open)hpRenderDutyFab();
+}
+function hpSyncDutyFab(){const fab=$('hpDutyFab');if(fab)fab.hidden=!$('view-inicio')?.classList.contains('active');hpToggleDutyFab(false);}
 function hpGetReminderConfig(){try{return JSON.parse(localStorage.getItem('hpjrm_notifications_v1')||'{}')}catch(e){return {}}}
 async function hpEnableDutyReminder(){
  const time=$('hpDutyReminderTime')?.value||'20:00',parts=time.split(':').map(Number);
@@ -4215,6 +4236,21 @@ async function mpPrint(id){
   <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div></main>
 
 
+
+<div id="hpDutyFab" hidden>
+ <div id="hpDutyFabPanel" hidden role="dialog" aria-label="Equipo de guardia"></div>
+ <button id="hpDutyFabButton" type="button" aria-label="Abrir teléfonos del equipo de guardia" aria-expanded="false" onclick="hpToggleDutyFab()" title="Llamar al equipo de guardia">☎</button>
+</div>
+
+<script>
+(function(){
+ const priorNavigate=window.navigateTo;
+ window.navigateTo=function(v){priorNavigate(v);hpSyncDutyFab();};
+ document.addEventListener('DOMContentLoaded',hpSyncDutyFab);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')hpToggleDutyFab(false)});
+ document.addEventListener('click',e=>{const root=$('hpDutyFab');if(root&&!root.contains(e.target))hpToggleDutyFab(false)});
+})();
+</script>
 </body></html>`;
   if(window.HPJRMPrinter?.printHtml){
     try{await window.HPJRMPrinter.printHtml({html});return;}
