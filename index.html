@@ -11,7 +11,7 @@
 <link rel="icon" type="image/svg+xml" href="./logo-hpjrm-original.jpg">
 <link rel="apple-touch-icon" href="./logo-hpjrm-original.jpg">
 <link rel="manifest" href="manifest.json">
-<title>Hub HPJRM · Jefe de Pediatría</title>
+<title>HPJRM · Servicio de Pediatría</title>
 <style>
 :root{
   --rojo:#c8102e; --rojo-o:#a00d24;
@@ -671,16 +671,26 @@ body{padding:0!important}
 /* Acceso flotante al directorio de guardia: solo en el Dashboard */
 .hp-duty-card-compact{padding:15px 17px;margin-bottom:12px}.hp-duty-card-compact .hp-duty-person{margin:9px 0}.hp-duty-card-compact .hp-duty-person strong{font-size:clamp(21px,4.6vw,27px)}.hp-duty-card-compact .hp-duty-person small{margin-top:4px}.hp-duty-card-compact .hp-duty-actions{margin-top:8px}.hp-duty-card-compact .hp-duty-call{min-height:43px;padding:9px 15px}
 #hpDutyFab[hidden],#hpDutyFabPanel[hidden]{display:none!important}#hpDutyFab{position:fixed;right:max(17px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:80}#hpDutyFabButton{width:59px;height:59px;border:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#168b69,#086747);color:#fff;font-size:27px;box-shadow:0 7px 22px #073f2d55,0 0 0 5px #168b6920;cursor:pointer;animation:hpDutyPulse 2.8s ease-in-out infinite}#hpDutyFabButton:focus-visible{outline:3px solid #f0b94b;outline-offset:4px}@keyframes hpDutyPulse{0%,100%{box-shadow:0 7px 22px #073f2d55,0 0 0 4px #168b691c}50%{box-shadow:0 7px 24px #073f2d66,0 0 0 9px #168b690c}}#hpDutyFabPanel{position:absolute;right:0;bottom:72px;width:min(300px,calc(100vw - 28px));max-height:min(55vh,390px);overflow:auto;padding:13px 14px;border:1px solid #dce6e8;border-radius:16px;background:#fff;color:#203d50;box-shadow:0 14px 38px #102f4733}#hpDutyFabPanel .hp-duty-fab-heading{font-size:11px;font-weight:850;letter-spacing:.8px;text-transform:uppercase;color:#587487;padding:2px 2px 8px}#hpDutyFabPanel .hp-duty-fab-row{padding:8px 2px;border-top:1px solid #edf1f3}#hpDutyFabPanel .hp-team-name{color:#203d50;font-size:13px}#hpDutyFabPanel .hp-team-name small{color:#7b8992}#hpDutyFabPanel .hp-duty-fab-empty{font-size:12px;line-height:1.5;color:#617481}#hpDutyFabPanel .hp-duty-fab-empty button{display:block;margin-top:8px;border:0;background:#eaf3f2;color:#176b59;padding:8px 10px;border-radius:8px;font-weight:750}@media(prefers-reduced-motion:reduce){#hpDutyFabButton{animation:none}}
+
+/* Acceso protegido nativo: biometría del dispositivo o credencial del sistema (PIN/patrón). */
+.hp-auth-screen{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(145deg,#092b62,#0b3d91);color:#fff;text-align:center}
+.hp-auth-screen[hidden]{display:none}
+.hp-auth-card{width:min(100%,360px);display:flex;flex-direction:column;align-items:center;gap:16px}
+.hp-auth-card img{width:116px;height:116px;object-fit:contain;background:#fff;border-radius:22px;padding:8px;box-shadow:0 8px 30px #001a4555}
+.hp-auth-card h1{font-size:23px;margin:4px 0}
+.hp-auth-card p{font-size:14px;line-height:1.55;color:#e2eaf7;margin:0}
+.hp-auth-button{min-height:48px;width:100%;border:0;border-radius:12px;background:#fff;color:#0b3d91;font-size:16px;font-weight:800;padding:12px}
+.hp-auth-error{min-height:20px;color:#ffe0a3;font-size:13px}
 </style>
 </head>
 <body>
 
 
-<div class="hp-shell">
+<section id="hpAuthScreen" class="hp-auth-screen" hidden aria-live="polite"><div class="hp-auth-card"><img src="./logo-hpjrm-original.jpg" alt="Emblema institucional del HPJRM"><h1>HPJRM</h1><p><strong>Servicio de Pediatría</strong><br>Acceso protegido mediante huella dactilar o patrón/PIN del dispositivo.</p><div id="hpAuthError" class="hp-auth-error"></div><button id="hpAuthButton" class="hp-auth-button" type="button" onclick="hpRequestUnlock()">Autenticar para entrar</button></div></section>\n<div class="hp-shell">
   <aside class="hp-sidebar" id="hpSidebar">
     <div class="hp-brand">
       <div class="hp-brand-mark"><img src="./logo-hpjrm-original.jpg" alt="Emblema institucional HPJRM"></div>
-      <div><strong>HPJRM</strong><small>Centro de mando</small></div>
+      <div><strong>HPJRM</strong><small>Servicio de Pediatría</small></div>
     </div>
     <div class="hp-side-caption">DIRECCIÓN DEL SERVICIO</div>
     <button class="hp-nav active" data-view="inicio" onclick="navigateTo('inicio')"><i>▦</i><span>Resumen ejecutivo</span></button>
@@ -3998,10 +4008,41 @@ function initApp(){
     }
   },20000);
   setTimeout(()=>{ if(!$('g_inicio').value){ const d=new Date(); $('g_inicio').value=d.toISOString().slice(0,10); const d2=new Date(); d2.setDate(d2.getDate()+6); $('g_fin').value=d2.toISOString().slice(0,10); } },100);
-  console.log('HPJRM v6.2 listo · 👶🏥 🇨🇺');
+  console.log('HPJRM · Servicio de Pediatría listo');
 }
 
-window.addEventListener('load', initApp);
+
+let hpAuthUnlocked=false,hpAuthBusy=false,hpAuthInitialized=false;
+function hpShowAuth(){const x=document.getElementById('hpAuthScreen');if(x)x.hidden=false;}
+function hpHideAuth(){const x=document.getElementById('hpAuthScreen');if(x)x.hidden=true;}
+async function hpRequestUnlock(){
+ if(hpAuthBusy||hpAuthUnlocked)return;
+ hpAuthBusy=true;const button=document.getElementById('hpAuthButton'),error=document.getElementById('hpAuthError');
+ if(button){button.disabled=true;button.textContent='Comprobando identidad…';}
+ if(error)error.textContent='';
+ try{
+  if(!window.HPJRMAuth?.authenticate)throw new Error('La autenticación segura no está disponible. Abre la aplicación instalada.');
+  await window.HPJRMAuth.authenticate({reason:'Desbloquear HPJRM · Servicio de Pediatría',allowDeviceCredential:true,androidTitle:'Acceso HPJRM',androidSubtitle:'Usa tu huella o el patrón/PIN del dispositivo',androidConfirmationRequired:false,iosFallbackTitle:'Usar código del dispositivo'});
+  hpAuthUnlocked=true;hpHideAuth();
+  if(!hpAuthInitialized){hpAuthInitialized=true;initApp();}
+ }catch(e){
+  if(error)error.textContent='No se pudo validar la identidad. Inténtalo nuevamente.';
+ }finally{
+  hpAuthBusy=false;if(button){button.disabled=false;button.textContent='Autenticar para entrar';}
+ }
+}
+window.addEventListener('load',()=>{
+ if(window.Capacitor?.isNativePlatform?.()){
+  hpShowAuth();hpRequestUnlock();
+  if(window.HPJRMApp?.addListener)window.HPJRMApp.addListener('appStateChange',({isActive})=>{
+   if(!isActive){hpAuthUnlocked=false;hpShowAuth();}
+   else if(!hpAuthUnlocked)hpRequestUnlock();
+  });
+ }else{
+  /* La versión web mantiene acceso local; el control biométrico real se aplica en Android nativo. */
+  initApp();
+ }
+});
 
 Object.assign(window, {
   navigateTo, irA, abrirModal, cerrarModal, abrirOtros, abrirBusqueda, buscarGlobal,
