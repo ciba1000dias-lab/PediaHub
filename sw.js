@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hpjrm-hub-shell-v1';
+const CACHE_NAME = 'hpjrm-servicio-pediatria-shell-v2';
 const BASE_PATH = new URL('./', self.registration.scope).pathname;
 const APP_SHELL = [
   BASE_PATH,
