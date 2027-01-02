@@ -3926,41 +3926,34 @@ function guardarConfig(){
 function setTema(t){ document.documentElement.dataset.theme=t; state.config.tema=t; guardarClave(KEYS.config,state.config); toast('Tema: '+t,'ok'); }
 function setFs(s){ document.documentElement.dataset.fs=s; state.config.fs=s; guardarClave(KEYS.config,state.config); toast('Fuente: '+s,'ok'); }
 function setFont(f){ document.documentElement.dataset.font=f; state.config.font=f; guardarClave(KEYS.config,state.config); toast('Tipografía: '+f,'ok'); }
-function exportarTodo(){
-  const data={version:state.version, timestamp:nowISO(), datos:state, personal:state.personal, pami:state.pami, notas:state.notas, cronograma:state.cronograma, fugas:state.fugas, medicamentos:state.medicamentos, plantillas:state.plantillas, config:state.config, gestion:{agenda:hpMgmtRead('agenda'),acuerdos:hpMgmtRead('acuerdos'),bitacora:hpMgmtRead('bitacora'),disponibilidad:hpMgmtRead('disponibilidad')}};
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='hpjrm_backup_'+hoyISO()+'.json'; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-  toast('Backup exportado','ok');
+async function exportarTodo(){
+  const data={version:state.version,timestamp:nowISO(),datos:state,personal:state.personal,pami:state.pami,notas:state.notas,cronograma:state.cronograma,fugas:state.fugas,medicamentos:state.medicamentos,plantillas:state.plantillas,config:state.config,gestion:{agenda:hpMgmtRead('agenda'),acuerdos:hpMgmtRead('acuerdos'),bitacora:hpMgmtRead('bitacora'),disponibilidad:hpMgmtRead('disponibilidad')}};
+  try{if(await hpVaultExportBackup(data,'hpjrm_backup_cifrado_'+hoyISO()+'.json'))toast('Respaldo cifrado exportado','ok');}catch(e){toast('No se pudo crear el respaldo cifrado','err');}
 }
-function importarTodo(ev){
-  const file=ev.target.files[0]; if(!file) return;
-  const reader=new FileReader();
-  reader.onload=e=>{
-    try{
-      const d=JSON.parse(e.target.result);
-      if(!d || typeof d!=='object'){ toast('Archivo inválido','err'); ev.target.value=''; return; }
-      confirmar('¿Importar los datos del backup? Se reemplazarán los actuales.', ()=>{
-        if(d.datos && typeof d.datos==='object') Object.assign(state, d.datos);
-        if(Array.isArray(d.personal)) state.personal=d.personal;
-        if(Array.isArray(d.pami)) state.pami=d.pami;
-        if(Array.isArray(d.notas)) state.notas=d.notas;
-        if(Array.isArray(d.cronograma)) state.cronograma=d.cronograma;
-        if(Array.isArray(d.fugas)) state.fugas=d.fugas;
-        if(Array.isArray(d.medicamentos)) state.medicamentos=d.medicamentos;
-        if(Array.isArray(d.plantillas)) state.plantillas=d.plantillas;
-        if(d.config && typeof d.config==='object') state.config=d.config;
-        if(d.gestion&&typeof d.gestion==='object'){['agenda','acuerdos','bitacora','disponibilidad'].forEach(k=>{if(Array.isArray(d.gestion[k]))hpMgmtWrite(k,d.gestion[k])})}
-        guardarDatos(); guardarClave(KEYS.personal,state.personal); guardarClave(KEYS.pami,state.pami);
-        guardarClave(KEYS.notas,state.notas); guardarClave(KEYS.cronograma,state.cronograma);
-        guardarClave(KEYS.fugas,state.fugas); guardarClave(KEYS.medicamentos,state.medicamentos);
-        guardarClave(KEYS.plantillas,state.plantillas); guardarClave(KEYS.config,state.config);
-        toast('Datos importados','ok'); navigateTo('inicio');
-      });
-    }catch(err){ toast('Archivo inválido','err'); }
-    ev.target.value='';
-  };
-  reader.readAsText(file);
+async function importarTodo(ev){
+ const file=ev.target.files?.[0];if(!file)return;
+ try{
+  const d=await hpVaultReadBackup(file);
+  if(!d||typeof d!=='object'){toast('Archivo inválido','err');return;}
+  confirmar('¿Importar los datos del backup? Se reemplazarán los actuales.',()=>{
+   if(d.datos&&typeof d.datos==='object')Object.assign(state,d.datos);
+   if(Array.isArray(d.personal))state.personal=d.personal;
+   if(Array.isArray(d.pami))state.pami=d.pami;
+   if(Array.isArray(d.notas))state.notas=d.notas;
+   if(Array.isArray(d.cronograma))state.cronograma=d.cronograma;
+   if(Array.isArray(d.fugas))state.fugas=d.fugas;
+   if(Array.isArray(d.medicamentos))state.medicamentos=d.medicamentos;
+   if(Array.isArray(d.plantillas))state.plantillas=d.plantillas;
+   if(d.config&&typeof d.config==='object')state.config=d.config;
+   if(d.gestion&&typeof d.gestion==='object'){['agenda','acuerdos','bitacora','disponibilidad'].forEach(k=>{if(Array.isArray(d.gestion[k]))hpMgmtWrite(k,d.gestion[k])});}
+   guardarDatos();guardarClave(KEYS.personal,state.personal);guardarClave(KEYS.pami,state.pami);
+   guardarClave(KEYS.notas,state.notas);guardarClave(KEYS.cronograma,state.cronograma);
+   guardarClave(KEYS.fugas,state.fugas);guardarClave(KEYS.medicamentos,state.medicamentos);
+   guardarClave(KEYS.plantillas,state.plantillas);guardarClave(KEYS.config,state.config);
+   toast('Datos importados','ok');navigateTo('inicio');
+  });
+ }catch(err){if(err?.message!=='Importación cancelada.')toast(err?.message||'Archivo inválido','err');}
+ finally{ev.target.value='';}
 }
 function borrarTodo(){
   confirmar('¿Borrar TODOS los datos? Esta acción no se puede deshacer.', ()=>{
@@ -4074,6 +4067,30 @@ function hpVaultInstallStorageHooks(){
  };
  proto.removeItem=function(k){return raw.remove.call(this,k);};
  proto.clear=function(){return raw.clear.call(this);};
+}
+async function hpVaultExportBackup(data,filename){
+ const pass=prompt('Crea una contraseña para este respaldo cifrado (mínimo 12 caracteres). La necesitarás para restaurarlo en otro dispositivo.');
+ if(pass===null)return false;
+ if(pass.length<12){alert('La contraseña debe tener al menos 12 caracteres.');return false;}
+ const confirmPass=prompt('Repite la contraseña del respaldo.');
+ if(pass!==confirmPass){alert('Las contraseñas no coinciden. No se creó el respaldo.');return false;}
+ const salt=window.HPJRMVaultCrypto.randomSalt();
+ const key=await window.HPJRMVaultCrypto.deriveKey(pass,window.HPJRMVaultCrypto.fromBase64(salt));
+ const envelope={schema:'hpjrm-secure-backup',version:1,kdf:'PBKDF2-SHA256-600000',cipher:'XChaCha20-Poly1305',salt,payload:window.HPJRMVaultCrypto.encrypt(JSON.stringify(data),key)};
+ const blob=new Blob([JSON.stringify(envelope)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ return true;
+}
+async function hpVaultReadBackup(file){
+ const parsed=JSON.parse(await file.text());
+ if(parsed?.schema==='hpjrm-secure-backup'&&parsed.version===1){
+  const pass=prompt('Introduce la contraseña del respaldo cifrado.');
+  if(pass===null)throw new Error('Importación cancelada.');
+  const key=await window.HPJRMVaultCrypto.deriveKey(pass,window.HPJRMVaultCrypto.fromBase64(parsed.salt));
+  return JSON.parse(window.HPJRMVaultCrypto.decrypt(parsed.payload,key));
+ }
+ if(!confirm('Este respaldo antiguo no está cifrado. ¿Deseas importarlo? Protege el archivo y evita compartirlo por canales inseguros.'))throw new Error('Importación cancelada.');
+ return parsed;
 }
 async function hpVaultNativeKey(){
  const store=window.HPJRMVaultStorage;if(!store)throw new Error('Almacenamiento seguro nativo no disponible.');
@@ -4587,8 +4604,8 @@ async function mpPrint(id){
   w.document.open();w.document.write(html);w.document.close();
 }
 
-async function mpExport(){if(!mpReady)return;const data=await mpAll();const blob=new Blob([JSON.stringify({schema:'hpjrm-memoria-pediatrica',version:1,exportedAt:new Date().toISOString(),patients:data},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='respaldo-pediaregistro-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);document.getElementById('mpBackupMsg').textContent=`Respaldo exportado: ${data.length} registro(s).`}
-async function mpImport(e){const f=e.target.files?.[0];if(!f)return;try{const x=JSON.parse(await f.text());if(x.schema!=='hpjrm-memoria-pediatrica'||!Array.isArray(x.patients))throw Error('Formato no reconocido');if(!confirm(`Se incorporarán ${x.patients.length} registros. Los registros con el mismo identificador serán actualizados. ¿Continuar?`))return;for(const p of x.patients){if(!p.id||!p.name||!p.dob)continue;await mpPut(p)}await mpSearchPatients();document.getElementById('mpBackupMsg').textContent=`Importación completada: ${x.patients.length} registro(s) procesados.`;}catch(err){alert('No se pudo importar: archivo inválido o incompatible.')}finally{e.target.value=''}}
+async function mpExport(){if(!mpReady)return;try{const data=await mpAll();const ok=await hpVaultExportBackup({schema:'hpjrm-memoria-pediatrica',version:1,exportedAt:new Date().toISOString(),patients:data},'respaldo-pediaregistro-cifrado-'+new Date().toISOString().slice(0,10)+'.json');if(ok)document.getElementById('mpBackupMsg').textContent=`Respaldo cifrado exportado: ${data.length} registro(s).`;}catch(err){alert('No se pudo crear el respaldo cifrado.');}}
+async function mpImport(e){const f=e.target.files?.[0];if(!f)return;try{const x=await hpVaultReadBackup(f);if(x.schema!=='hpjrm-memoria-pediatrica'||!Array.isArray(x.patients))throw Error('Formato no reconocido');if(!confirm(`Se incorporarán ${x.patients.length} registros. Los registros con el mismo identificador serán actualizados. ¿Continuar?`))return;for(const p of x.patients){if(!p.id||!p.name||!p.dob)continue;await mpPut(p)}await mpSearchPatients();document.getElementById('mpBackupMsg').textContent=`Importación completada: ${x.patients.length} registro(s) procesados.`;}catch(err){if(err?.message!=='Importación cancelada.')alert('No se pudo importar: '+(err?.message||'archivo inválido o incompatible'));}finally{e.target.value=''}}
 </script>
 
 <script>
