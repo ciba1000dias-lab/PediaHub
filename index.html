@@ -157,6 +157,33 @@ html[data-theme="dark"] .dock-item .lbl{color:#c4cbd6}
 .pill.cyan{background:rgba(8,145,178,.15);color:var(--cyan)}
 .pill.rosa{background:rgba(236,72,153,.15);color:var(--rosa)}
 .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.fm-dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:10px 0 16px}
+.fm-tile{position:relative;min-height:142px;border:1px solid transparent;border-radius:18px;padding:15px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:9px;cursor:pointer;overflow:hidden;box-shadow:0 5px 15px rgba(25,35,55,.09);transition:transform .18s,box-shadow .18s;color:#182433}
+.fm-tile:active{transform:scale(.98)}
+.fm-tile:hover{transform:translateY(-2px);box-shadow:0 9px 22px rgba(25,35,55,.14)}
+.fm-tile .fm-tile-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fm-tile .fm-tile-icon{font-size:27px;line-height:1}
+.fm-tile .fm-tile-pos{font-size:.7em;font-weight:800;letter-spacing:.5px;padding:4px 8px;border-radius:20px;background:rgba(255,255,255,.65)}
+.fm-tile .fm-tile-name{font-weight:800;font-size:1.02em;line-height:1.15}
+.fm-tile .fm-tile-sub{font-size:.76em;line-height:1.3;opacity:.82}
+.fm-tile .fm-tile-number{font-size:2em;font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
+.fm-tile.blue{background:linear-gradient(145deg,#e0efff,#c8e1fb);border-color:#b6d5f4}
+.fm-tile.red{background:linear-gradient(145deg,#ffe5e5,#f8cccc);border-color:#efbcbc}
+.fm-tile.orange{background:linear-gradient(145deg,#fff0df,#f9d9b5);border-color:#efc99e}
+.fm-tile.green{background:linear-gradient(145deg,#e2f5e9,#c9e9d4);border-color:#b8ddc5}
+.fm-tile.purple{background:linear-gradient(145deg,#eee7fa,#dcd0ef);border-color:#cfc0e5}
+.fm-tile.wide{grid-column:1/-1;min-height:104px;flex-direction:row;align-items:center}
+.fm-tile.wide .fm-tile-main{flex:1;min-width:0}
+.fm-tile .fm-donut{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;position:relative}
+.fm-tile .fm-donut:after{content:"";position:absolute;inset:11px;border-radius:50%;background:#e2f5e9}
+.fm-tile .fm-donut span{z-index:1;font-size:.78em;font-weight:850}
+.fm-med-legend{display:flex;gap:8px;flex-wrap:wrap;font-size:.67em;margin-top:5px}
+.fm-med-legend span{display:inline-flex;align-items:center;gap:3px}
+.fm-med-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.fm-area{scroll-margin-top:76px}
+.fm-area-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 0 8px}
+.fm-back{border:1px solid var(--border);background:var(--card);color:var(--txt2);border-radius:9px;padding:6px 10px;font-size:.78em;font-weight:700;cursor:pointer}
+@media(max-width:390px){.fm-dashboard{gap:8px}.fm-tile{padding:12px;min-height:132px}.fm-tile .fm-tile-name{font-size:.93em}.fm-tile .fm-tile-number{font-size:1.7em}.fm-tile.wide{min-height:96px}}
 .stat-box{background:linear-gradient(135deg,var(--card),var(--g50));border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
 .stat-box .n{font-size:1.6em;font-weight:800;color:var(--azul);line-height:1}
 .stat-box .l{font-size:.72em;color:var(--txt2);text-transform:uppercase;letter-spacing:.4px;margin-top:4px}
@@ -3179,7 +3206,40 @@ function generarReporteFugas(){
 function renderFarmacologia(){
   const prox=proximaFecha(getSegundoMartes);
   $('fmProx').textContent = prox? fmtD(prox.toISOString().slice(0,10)) : '—';
-  const html=`<div class="card verde">
+  const html=`<div id="fmDashboard" class="fm-dashboard" aria-label="Panel de Farmacología">
+    <button type="button" class="fm-tile blue" onclick="fmGo('acta')">
+      <div class="fm-tile-top"><span class="fm-tile-icon">🔵</span><span class="fm-tile-pos">1.1</span></div>
+      <div class="fm-tile-name">Hacer acta</div><div class="fm-tile-sub">Crear acta y reunir los registros.</div>
+    </button>
+    <button type="button" class="fm-tile red" onclick="fmGo('ram')">
+      <div class="fm-tile-top"><span class="fm-tile-icon">🔴</span><span class="fm-tile-pos">1.2</span></div>
+      <div class="fm-tile-name">RAM</div><div class="fm-tile-number" id="fmDashRamCount">0</div><div class="fm-tile-sub">Reportes registrados</div>
+    </button>
+    <button type="button" class="fm-tile orange" onclick="fmGo('sub')">
+      <div class="fm-tile-top"><span class="fm-tile-icon">🟠</span><span class="fm-tile-pos">2.1</span></div>
+      <div class="fm-tile-name">Subcomité de antimicrobianos</div>
+      <div class="fm-tile-number" id="fmDashSubCount">0</div><div class="fm-tile-sub" id="fmDashSubMeta">Meta diaria: 1 discusión</div>
+    </button>
+    <button type="button" class="fm-tile green" onclick="fmGo('med')">
+      <div class="fm-tile-top"><span class="fm-tile-icon">🟢</span><span class="fm-tile-pos">2.2</span></div>
+      <div class="fm-tile-name">Medicamentos</div>
+      <div style="display:flex;align-items:center;gap:9px;margin-top:3px">
+        <div class="fm-donut" id="fmDashMedDonut"><span id="fmDashMedTotal">0</span></div>
+        <div class="fm-med-legend" style="display:grid;gap:4px">
+          <span><i style="background:#21834a"></i><b id="fmDashMedOk">0</b> disponibles</span>
+          <span><i style="background:#d99a18"></i><b id="fmDashMedRisk">0</b> en riesgo</span>
+          <span><i style="background:#c62828"></i><b id="fmDashMedMiss">0</b> faltantes</span>
+        </div>
+      </div>
+    </button>
+    <button type="button" class="fm-tile purple wide" onclick="fmGo('hist')">
+      <div class="fm-tile-top"><span class="fm-tile-icon">🟣</span><span class="fm-tile-pos">3</span></div>
+      <div class="fm-tile-main"><div class="fm-tile-name">Historial</div><div class="fm-tile-sub">Actas y registros farmacológicos anteriores</div></div>
+      <div class="fm-tile-number" id="fmDashHistCount">0</div>
+    </button>
+  </div>
+  <div class="fm-area" id="fmActaArea"><div class="fm-area-title"><h3>🔵 Hacer acta</h3><button class="fm-back" onclick="fmGo('home')">← Dashboard</button></div>
+  <div class="card verde">
     <h3>📝 Nueva acta / acta en curso</h3>
     <div class="row">
       <div class="field"><label>Fecha</label><input type="date" id="fm_fecha" value="${hoyISO()}"></div>
@@ -3197,13 +3257,19 @@ function renderFarmacologia(){
     <div class="section-title" style="font-size:.95em">🩺 Casos discutidos (mínimo 10)</div>
     <div id="fm_casosWrap"></div>
     <button class="btn cyan block" onclick="fmAgregarCaso()">➕ Añadir caso</button>
+    <div id="fmRamArea" class="fm-area">
+    <div class="fm-area-title"><h3>🔴 RAM</h3><button class="fm-back" onclick="fmGo('home')">← Dashboard</button></div>
     <div class="section-title" style="font-size:.95em">⚠️ Tarjetas RAM</div>
     <div id="fm_ramWrap"></div>
     <button class="btn amarillo block" onclick="fmAgregarRAM()">➕ Añadir RAM</button>
+    </div>
+    <div id="fmSubArea" class="fm-area">
+    <div class="fm-area-title"><h3>🟠 Subcomité de antimicrobianos</h3><button class="fm-back" onclick="fmGo('home')">← Dashboard</button></div>
     <div class="section-title" style="font-size:.95em">📅 Registro independiente · Subcomité de Antimicrobianos</div>
     <p style="font-size:.82em;color:var(--txt2)">Cada discusión se guarda automáticamente en el dispositivo. Puedes salir, volver y continuar sin generar el acta general.</p>
     <div id="fm_subWrap"></div>
     <button class="btn morado block" onclick="fmAgregarSub()">➕ Nueva discusión / sesión</button>
+    </div>
     <div class="section-title" style="font-size:.95em">📝 Acuerdos y recomendaciones</div>
     <textarea id="fm_acuerdos" style="min-height:100px"></textarea>
     <div class="grid2" style="margin-top:8px">
@@ -3214,14 +3280,42 @@ function renderFarmacologia(){
       <button class="btn sm cyan" style="margin-top:4px" onclick="abrirSelectorPersonal('fm_firmantes')">👥 Seleccionar</button>
     </div>
     <button class="btn verde block" onclick="generarActaFarmacologia()">📄 Generar acta PDF</button>
-  </div>
-  <div class="section-title">📚 Actas anteriores</div>
-  <div id="fm_hist"></div>`;
+  </div></div>
+  <div id="fmHistArea" class="fm-area">
+    <div class="fm-area-title"><h3>🟣 Historial</h3><button class="fm-back" onclick="fmGo('home')">← Dashboard</button></div>
+    <div class="section-title">📚 Actas anteriores</div>
+    <div id="fm_hist"></div>
+  </div>`;
   $('fmContenido').innerHTML=html;
   hpDraftEnsureToolbar('farmacologia');
   state.fmCasoCount=0; state.fmRAMCount=0; state.fmSubcomiteCount=0;
   (state.subcomiteAntimicrobianos||[]).forEach(fmAgregarSub);
   renderFmHist();
+  fmRenderDashboard();
+  fmGo('home');
+}
+function fmRenderDashboard(){
+  const ram=(state.actasFarmacologia||[]).reduce((n,a)=>n+(Array.isArray(a.rams)?a.rams.length:0),0);
+  const now=new Date(),month=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  const subs=(state.subcomiteAntimicrobianos||[]).filter(x=>(x.fecha||'').slice(0,7)===month);
+  const days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  const meds=state.medicamentos||[],ok=meds.filter(x=>x.estado==='adecuada').length,risk=meds.filter(x=>x.estado==='alerta'||x.estado==='critica').length,miss=meds.filter(x=>x.estado==='cero').length,total=meds.length;
+  const hist=(state.actasFarmacologia||[]).length;
+  const set=(id,value)=>{const n=$(id);if(n)n.textContent=String(value)};
+  set('fmDashRamCount',ram);set('fmDashSubCount',subs.length);set('fmDashSubMeta','Meta diaria: 1 · '+subs.length+'/'+days+' este mes');
+  set('fmDashHistCount',hist);set('fmDashMedTotal',total);set('fmDashMedOk',ok);set('fmDashMedRisk',risk);set('fmDashMedMiss',miss);
+  const donut=$('fmDashMedDonut');
+  if(donut){const a=total?ok/total*100:0,b=total?risk/total*100:0;donut.style.background=total?'conic-gradient(#21834a 0 '+a+'%,#d99a18 '+a+'% '+(a+b)+'%,#c62828 '+(a+b)+'% 100%)':'conic-gradient(#cbd5e1 0 100%)';}
+}
+function fmGo(area){
+  if(area==='med'){navigateTo('medicamentos');return;}
+  const ids={home:'fmDashboard',acta:'fmActaArea',ram:'fmRamArea',sub:'fmSubArea',hist:'fmHistArea'};
+  const target=ids[area];if(!target)return;
+  const dashboard=$('fmDashboard');
+  if(dashboard)dashboard.style.display=area==='home'?'grid':'none';
+  ['fmActaArea','fmRamArea','fmSubArea','fmHistArea'].forEach(id=>{const n=$(id);if(n)n.style.display=area==='home'?'none':(id===target?'block':'none');});
+  if(area==='home'){window.scrollTo({top:0,behavior:'smooth'});return;}
+  const n=$(target);if(n)n.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function fmAgregarCaso(){
   state.fmCasoCount++;
