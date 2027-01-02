@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="HPJRM">
 <link rel="icon" type="image/svg+xml" href="./logo-hpjrm-original.jpg">
 <link rel="apple-touch-icon" href="./logo-hpjrm-original.jpg">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json">\n<script src="./vault-crypto.js"></script>
 <title>HPJRM · Servicio de Pediatría</title>
 <style>
 :root{
@@ -686,7 +686,7 @@ body{padding:0!important}
 <body>
 
 
-<section id="hpAuthScreen" class="hp-auth-screen" hidden aria-live="polite"><div class="hp-auth-card"><img src="./logo-hpjrm-original.jpg" alt="Emblema institucional del HPJRM"><h1>HPJRM</h1><p><strong>Servicio de Pediatría</strong><br>Acceso protegido mediante huella dactilar o patrón/PIN del dispositivo.</p><div id="hpAuthError" class="hp-auth-error"></div><button id="hpAuthButton" class="hp-auth-button" type="button" onclick="hpRequestUnlock()">Autenticar para entrar</button></div></section>\n<div class="hp-shell">
+<section id="hpAuthScreen" class="hp-auth-screen" hidden aria-live="polite"><div class="hp-auth-card"><img src="./logo-hpjrm-original.jpg" alt="Emblema institucional del HPJRM"><h1>HPJRM</h1><p><strong>Servicio de Pediatría</strong><br>Acceso protegido mediante huella dactilar o patrón/PIN del dispositivo.</p><div id="hpAuthError" class="hp-auth-error"></div><div id="hpWebPassFields" hidden style="width:100%;display:grid;gap:9px;text-align:left"><label for="hpAuthPass" style="font-size:13px;font-weight:700">Clave de acceso local</label><input id="hpAuthPass" type="password" autocomplete="current-password" minlength="12" placeholder="Frase de acceso (mínimo 12 caracteres)" style="width:100%;padding:13px;border-radius:10px;border:1px solid #b8c7df"><input id="hpAuthPassConfirm" type="password" autocomplete="new-password" minlength="12" placeholder="Repite la clave para crearla" style="width:100%;padding:13px;border-radius:10px;border:1px solid #b8c7df" hidden><small id="hpAuthPassHelp" style="font-size:12px;color:#e2eaf7">Esta clave protege los datos en este navegador. No se envía a Internet.</small></div><button id="hpAuthButton" class="hp-auth-button" type="button" onclick="hpRequestUnlock()">Autenticar para entrar</button></div></section>\n<div class="hp-shell">
   <aside class="hp-sidebar" id="hpSidebar">
     <div class="hp-brand">
       <div class="hp-brand-mark"><img src="./logo-hpjrm-original.jpg" alt="Emblema institucional HPJRM"></div>
@@ -4013,45 +4013,121 @@ function initApp(){
 
 
 let hpAuthUnlocked=false,hpAuthBusy=false,hpAuthInitialized=false;
+const HP_VAULT_SALT='hpjrm_vault_salt_v1',HP_VAULT_CHECK='hpjrm_vault_check_v1';
+const hpVaultRaw={get:Storage.prototype.getItem,set:Storage.prototype.setItem,remove:Storage.prototype.removeItem,clear:Storage.prototype.clear};
 function hpShowAuth(){const x=document.getElementById('hpAuthScreen');if(x)x.hidden=false;}
 function hpHideAuth(){const x=document.getElementById('hpAuthScreen');if(x)x.hidden=true;}
+function hpVaultRawGet(k){return hpVaultRaw.get.call(localStorage,k);}
+function hpVaultRawSet(k,v){return hpVaultRaw.set.call(localStorage,k,v);}
+function hpVaultActivate(key){
+ if(!window.HPJRMVaultCrypto)throw new Error('No se pudo cargar el motor de cifrado.');
+ window.HPJRMVaultCrypto.setKey(key);
+ try{
+  for(let i=0;i<localStorage.length;i++){
+   const k=localStorage.key(i);if(!k||k===HP_VAULT_SALT||k===HP_VAULT_CHECK)continue;
+   const value=hpVaultRawGet(k);
+   if(value==null)continue;
+   if(value.startsWith(window.HPJRMVaultCrypto.prefix))window.HPJRMVaultCrypto.decrypt(value);
+   else hpVaultRawSet(k,window.HPJRMVaultCrypto.encrypt(value));
+  }
+  hpVaultInstallStorageHooks();
+ }catch(e){window.HPJRMVaultCrypto.clearKey();throw new Error('No se pudo verificar o migrar el almacenamiento local. Los datos originales se conservaron. '+(e?.message||''));}
+}
+function hpVaultInstallStorageHooks(){
+ const proto=Storage.prototype;if(proto.__hpjrmVaultInstalled)return;
+ const raw={get:proto.getItem,set:proto.setItem,remove:proto.removeItem,clear:proto.clear};
+ Object.defineProperty(proto,'__hpjrmVaultInstalled',{value:true,configurable:false});
+ proto.getItem=function(k){
+  const v=raw.get.call(this,k);if(this!==localStorage||v==null||k===HP_VAULT_SALT||k===HP_VAULT_CHECK)return v;
+  if(!window.HPJRMVaultCrypto.isUnlocked())throw new Error('Bóveda HPJRM bloqueada.');
+  if(v.startsWith(window.HPJRMVaultCrypto.prefix))return window.HPJRMVaultCrypto.decrypt(v);
+  const sealed=window.HPJRMVaultCrypto.encrypt(v);raw.set.call(this,k,sealed);return v;
+ };
+ proto.setItem=function(k,v){
+  if(this!==localStorage||k===HP_VAULT_SALT||k===HP_VAULT_CHECK)return raw.set.call(this,k,v);
+  if(!window.HPJRMVaultCrypto.isUnlocked())throw new Error('Bóveda HPJRM bloqueada.');
+  return raw.set.call(this,k,window.HPJRMVaultCrypto.encrypt(String(v)));
+ };
+ proto.removeItem=function(k){return raw.remove.call(this,k);};
+ proto.clear=function(){return raw.clear.call(this);};
+}
+async function hpVaultNativeKey(){
+ const store=window.HPJRMVaultStorage;if(!store)throw new Error('Almacenamiento seguro nativo no disponible.');
+ await store.setSynchronize(false);await store.setKeyPrefix('hpjrm_vault_');
+ let key=await store.get('master_key',false,false);
+ if(typeof key!=='string'||!key){key=window.HPJRMVaultCrypto.randomKey();await store.set('master_key',key,false,false);}
+ return key;
+}
+async function hpVaultWebKey(){
+ const pass=document.getElementById('hpAuthPass')?.value||'';
+ if(!window.HPJRMVaultCrypto)throw new Error('Motor de cifrado no disponible.');
+ let saltText=hpVaultRawGet(HP_VAULT_SALT),check=hpVaultRawGet(HP_VAULT_CHECK);
+ if(!saltText){
+  if(pass.length<12)throw new Error('Crea una frase de acceso de al menos 12 caracteres.');
+  const confirm=document.getElementById('hpAuthPassConfirm')?.value||'';
+  if(pass!==confirm)throw new Error('Las dos claves no coinciden.');
+  const salt=window.HPJRMVaultCrypto.randomSalt(),key=await window.HPJRMVaultCrypto.deriveKey(pass,window.HPJRMVaultCrypto.fromBase64(salt));
+  hpVaultRawSet(HP_VAULT_SALT,salt);hpVaultRawSet(HP_VAULT_CHECK,window.HPJRMVaultCrypto.encrypt('HPJRM-VAULT-CHECK-v1',key));
+  return key;
+ }
+ if(!check)throw new Error('La configuración de la bóveda está incompleta. No se modificaron los datos.');
+ if(pass.length<12)throw new Error('Introduce la frase de acceso de este navegador.');
+ const key=await window.HPJRMVaultCrypto.deriveKey(pass,window.HPJRMVaultCrypto.fromBase64(saltText));
+ if(window.HPJRMVaultCrypto.decrypt(check,key)!=='HPJRM-VAULT-CHECK-v1')throw new Error('Clave incorrecta.');
+ return key;
+}
 async function hpRequestUnlock(){
  if(hpAuthBusy||hpAuthUnlocked)return;
  hpAuthBusy=true;const button=document.getElementById('hpAuthButton'),error=document.getElementById('hpAuthError');
  if(button){button.disabled=true;button.textContent='Comprobando identidad…';}
  if(error)error.textContent='';
  try{
-  if(!window.HPJRMAuth?.authenticate)throw new Error('La autenticación segura no está disponible. Abre la aplicación instalada.');
-  await window.HPJRMAuth.authenticate({reason:'Desbloquear HPJRM · Servicio de Pediatría',allowDeviceCredential:true,androidTitle:'Acceso HPJRM',androidSubtitle:'Usa tu huella o el patrón/PIN del dispositivo',androidConfirmationRequired:false,iosFallbackTitle:'Usar código del dispositivo'});
-  hpAuthUnlocked=true;hpHideAuth();
+  const native=!!window.Capacitor?.isNativePlatform?.();
+  let key;
+  if(native){
+   if(!window.HPJRMAuth?.authenticate)throw new Error('Autenticación biométrica no disponible.');
+   await window.HPJRMAuth.authenticate({reason:'Desbloquear HPJRM · Servicio de Pediatría',allowDeviceCredential:true,androidTitle:'Acceso HPJRM',androidSubtitle:'Usa tu huella o el patrón/PIN del dispositivo',androidConfirmationRequired:false,iosFallbackTitle:'Usar código del dispositivo'});
+   key=await hpVaultNativeKey();
+  }else key=await hpVaultWebKey();
+  hpVaultActivate(key);hpAuthUnlocked=true;hpHideAuth();
+  const pass=document.getElementById('hpAuthPass');if(pass)pass.value='';
+  const confirm=document.getElementById('hpAuthPassConfirm');if(confirm)confirm.value='';
   if(!hpAuthInitialized){hpAuthInitialized=true;initApp();}
- }catch(e){
-  if(error)error.textContent='No se pudo validar la identidad. Inténtalo nuevamente.';
- }finally{
-  hpAuthBusy=false;if(button){button.disabled=false;button.textContent='Autenticar para entrar';}
- }
+ }catch(e){if(error)error.textContent=e?.message||'No se pudo validar la identidad. Inténtalo nuevamente.';}
+ finally{hpAuthBusy=false;if(button){button.disabled=false;button.textContent=window.Capacitor?.isNativePlatform?.()?'Autenticar para entrar':'Desbloquear bóveda';}}
+}
+function hpVaultLock(){
+ if(hpAuthUnlocked&&typeof persistirEstadoLocal==='function'){try{persistirEstadoLocal();}catch(e){console.warn('No se pudo guardar antes del bloqueo',e);}}
+ hpAuthUnlocked=false;window.HPJRMVaultCrypto?.clearKey();hpShowAuth();
 }
 function hpStartNativeAuth(){
  hpShowAuth();
- if(window.HPJRMAuth?.authenticate&&window.HPJRMVaultStorage){hpRequestUnlock();}
+ const fields=document.getElementById('hpWebPassFields');if(fields)fields.hidden=true;
+ if(window.HPJRMAuth?.authenticate&&window.HPJRMVaultStorage)hpRequestUnlock();
  else{
   const error=document.getElementById('hpAuthError');if(error)error.textContent='Preparando el acceso seguro…';
   window.addEventListener('hpjrm-native-bridge-ready',()=>hpRequestUnlock(),{once:true});
   setTimeout(()=>{if(!window.HPJRMAuth){const e=document.getElementById('hpAuthError');if(e)e.textContent='No se pudo cargar el módulo de seguridad. Cierra y vuelve a abrir la aplicación.';}},10000);
  }
  if(window.HPJRMApp?.addListener)window.HPJRMApp.addListener('appStateChange',({isActive})=>{
-  if(!isActive){hpAuthUnlocked=false;hpShowAuth();}
-  else if(!hpAuthUnlocked)hpRequestUnlock();
+  if(!isActive)hpVaultLock();else if(!hpAuthUnlocked)hpRequestUnlock();
  });
 }
+function hpStartWebAuth(){
+ hpShowAuth();const fields=document.getElementById('hpWebPassFields');if(fields)fields.hidden=false;
+ const first=!hpVaultRawGet(HP_VAULT_SALT),confirm=document.getElementById('hpAuthPassConfirm');
+ if(confirm)confirm.hidden=!first;
+ const help=document.getElementById('hpAuthPassHelp');
+ if(help)help.textContent=first?'Crea una frase de al menos 12 caracteres. Protege los datos de este navegador y no se envía a Internet.':'Introduce tu frase de acceso. Los datos permanecen cifrados en este navegador.';
+ const button=document.getElementById('hpAuthButton');if(button)button.textContent=first?'Crear bóveda y entrar':'Desbloquear bóveda';
+}
 window.addEventListener('load',()=>{
- if(window.Capacitor?.isNativePlatform?.())hpStartNativeAuth();
- else{
-  /* La versión web conserva el funcionamiento local; tendrá su propia clave de acceso. */
-  initApp();
- }
+ if(window.Capacitor?.isNativePlatform?.())hpStartNativeAuth();else hpStartWebAuth();
 });
-
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='hidden'&&hpAuthUnlocked&&!window.Capacitor?.isNativePlatform?.())hpVaultLock();
+ else if(document.visibilityState==='visible'&&!hpAuthUnlocked&&!window.Capacitor?.isNativePlatform?.())hpStartWebAuth();
+});
 Object.assign(window, {
   navigateTo, irA, abrirModal, cerrarModal, abrirOtros, abrirBusqueda, buscarGlobal,
   mostrarModal, confirmar, nuevaAuditoria, continuarBorrador, descartarBorrador,
@@ -4391,9 +4467,25 @@ function mpInit(){
 }
 
 function mpStore(mode='readonly'){return mpDatabase.transaction(MP_STORE,mode).objectStore(MP_STORE)}
-function mpAll(){return new Promise((resolve,reject)=>{const r=mpStore().getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)})}
-function mpPut(p){return new Promise((resolve,reject)=>{const r=mpStore('readwrite').put(p);r.onsuccess=()=>resolve(p);r.onerror=()=>reject(r.error)})}
-function mpGet(id){return new Promise((resolve,reject)=>{const r=mpStore().get(id);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+async function mpAll(){
+ const records=await new Promise((resolve,reject)=>{const r=mpStore().getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)});
+ const patients=[];
+ for(const record of records){
+  if(record.__hpjrmEncrypted){patients.push(JSON.parse(window.HPJRMVaultCrypto.decrypt(record.payload)));}
+  else{await mpPut(record);patients.push(record);}
+ }
+ return patients;
+}
+function mpPut(p){
+ const record={id:p.id,__hpjrmEncrypted:true,payload:window.HPJRMVaultCrypto.encrypt(JSON.stringify(p))};
+ return new Promise((resolve,reject)=>{const r=mpStore('readwrite').put(record);r.onsuccess=()=>resolve(p);r.onerror=()=>reject(r.error)});
+}
+async function mpGet(id){
+ const record=await new Promise((resolve,reject)=>{const r=mpStore().get(id);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+ if(!record)return record;
+ if(record.__hpjrmEncrypted)return JSON.parse(window.HPJRMVaultCrypto.decrypt(record.payload));
+ await mpPut(record);return record;
+}
 function mpDelete(id){return new Promise((resolve,reject)=>{const r=mpStore('readwrite').delete(id);r.onsuccess=resolve;r.onerror=()=>reject(r.error)})}
 function mpAge(dob){if(!dob)return '';const d=new Date(dob+'T12:00:00'),n=new Date();let y=n.getFullYear()-d.getFullYear(),m=n.getMonth()-d.getMonth(),days=n.getDate()-d.getDate();if(days<0){m--;days+=new Date(n.getFullYear(),n.getMonth(),0).getDate()}if(m<0){y--;m+=12}if(y>0)return `${y} año(s), ${m} mes(es)`;if(m>0)return `${m} mes(es), ${days} día(s)`;return `${Math.max(0,days)} día(s)`}
 function mpSuggestHC(){const d=document.getElementById('mpDob').value;if(d&&!document.getElementById('mpHC').value){const [y,m,day]=d.split('-');document.getElementById('mpHC').value=y.slice(2)+m+day;}}
