@@ -2,6 +2,16 @@ name: Construir APK de PediaHub
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "index.html"
+      - "manifest.json"
+      - "logo-hpjrm-original.jpg"
+      - "scripts/prepare-web.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
