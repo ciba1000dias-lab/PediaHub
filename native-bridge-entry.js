@@ -7,5 +7,7 @@ window.HPJRMNotifications = LocalNotifications;
 
 import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
 import { App } from '@capacitor/app';
+import { SecureStorage } from '@aparajita/capacitor-secure-storage';
 window.HPJRMAuth = BiometricAuth;
 window.HPJRMApp = App;
+window.HPJRMVaultStorage = SecureStorage;
