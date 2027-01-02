@@ -7,7 +7,7 @@ if (!xml.includes(permission)) {
   const marker = '<application';
   const index = xml.indexOf(marker);
   if (index < 0) throw new Error('No se encontró la etiqueta application en AndroidManifest.xml');
-  xml = xml.slice(0, index) + '    <uses-permission android:name="' + permission + '" />\\n' + xml.slice(index);
+  xml = xml.slice(0, index) + '    <uses-permission android:name="' + permission + '" />\n' + xml.slice(index);
   await writeFile(path, xml, 'utf8');
   console.log('Permiso de alarmas exactas añadido al manifiesto Android.');
 } else {
