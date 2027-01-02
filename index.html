@@ -310,6 +310,18 @@ body{padding:0!important}
 .view .stat-box .l{font-size:10px;color:#758797;font-weight:650}
 .view .mini-item{background:#f8fafb;border:1px solid #e9eef1;border-radius:9px;padding:10px}
 .progress-sticky{position:sticky;top:0;z-index:5;background:#f2f5f8;padding:0 0 10px}
+/* Cintillo continuo de vacaciones · visible en todas las vistas */
+.hp-vacation-ticker{height:38px;flex:0 0 38px;display:flex;align-items:center;overflow:hidden;background:#fff8e8;border-bottom:1px solid #ead8a9;color:#573f12;position:relative;z-index:9}
+.hp-vacation-ticker[hidden],.hp-vacation-ticker:empty{display:none}
+.hp-vacation-ticker-label{height:100%;flex:0 0 auto;display:flex;align-items:center;padding:0 13px;background:#8b2028;color:#fff;font-size:10px;font-weight:900;letter-spacing:.8px;z-index:2}
+.hp-vacation-ticker-window{min-width:0;flex:1;overflow:hidden;white-space:nowrap}
+.hp-vacation-ticker-track{display:inline-flex;align-items:center;min-width:max-content;gap:42px;padding-left:100%;animation:hpVacationMarquee 32s linear infinite}
+.hp-vacation-ticker:hover .hp-vacation-ticker-track{animation-play-state:paused}
+.hp-vacation-ticker-item{font-size:12px;font-weight:750;letter-spacing:.15px}
+.hp-vacation-ticker-item:before{content:"●";font-size:8px;color:#b77b19;margin-right:10px}
+@keyframes hpVacationMarquee{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.hp-vacation-ticker-track{animation:none;padding-left:12px;white-space:normal}.hp-vacation-ticker-window{overflow-x:auto}}
+@media(max-width:640px){.hp-vacation-ticker{height:42px;flex-basis:42px}.hp-vacation-ticker-label{padding:0 9px;font-size:9px}.hp-vacation-ticker-item{font-size:11px}}
 /* Dashboard */
 .hp-welcome{min-height:126px;border-radius:16px;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;overflow:hidden;position:relative;color:white;background:linear-gradient(112deg,#12344d,#1d5b70 64%,#16877f);box-shadow:0 13px 30px #163e5526;margin-bottom:12px}
 .hp-welcome:after{content:"";position:absolute;width:270px;height:270px;border:1px solid #ffffff1b;border-radius:50%;right:10%;top:-145px;box-shadow:0 0 0 24px #ffffff08,0 0 0 50px #ffffff06}
@@ -716,6 +728,7 @@ body{padding:0!important}
         <button class="hp-action" onclick="navigateTo('config')" title="Configuración">⚙</button>
       </div>
     </header>
+    <div id="hpVacationTicker" class="hp-vacation-ticker" aria-label="Personal de vacaciones" aria-live="polite"></div>
     <div class="hp-content-scroll" id="hpContentScroll">
       <main class="wrap" id="app">
 
@@ -2581,6 +2594,21 @@ function hpVacDate(s){return s?new Date(s+'T12:00:00'):null}
 function hpVacFmt(s){const d=hpVacDate(s);return d?d.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}):'—'}
 function hpVacStatus(v){const now=hpNotifLocalDate(),back=v.fin||v.ultimoDia||v.inicio;return now<v.inicio?'Próximas':now<back?'En curso':'Finalizadas'}
 function hpVacBefore(s){const d=hpVacDate(s);if(!d)return '';d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function hpRenderVacationTicker(){
+ const node=$('hpVacationTicker');if(!node)return;
+ const today=hpNotifLocalDate(),items=(state.vacaciones||[]).filter(v=>{
+  const start=String(v.inicio||''),back=String(v.fin||v.ultimoDia||'');
+  return start&&back&&back>=today;
+ }).sort((a,b)=>String(a.inicio).localeCompare(String(b.inicio))).map(v=>{
+  const p=hpVacPersonFor(v),name=p?.nombre||v.nombre||'Integrante sin identificar',last=v.ultimoDia||hpVacBefore(v.fin)||v.fin;
+  return {name,start:v.inicio,last};
+ });
+ if(!items.length){node.hidden=true;node.innerHTML='';return;}
+ const label=x=>{const d=hpVacDate(x);return d?d.toLocaleDateString('es-ES',{day:'2-digit',month:'short'}):x};
+ const content=items.map(x=>'<span class="hp-vacation-ticker-item">'+esc(x.name)+' · DEL '+esc(label(x.start))+' AL '+esc(label(x.last))+'</span>').join('');
+ node.hidden=false;
+ node.innerHTML='<div class="hp-vacation-ticker-label">VACACIONES</div><div class="hp-vacation-ticker-window"><div class="hp-vacation-ticker-track">'+content+content+'</div></div>';
+}
 function hpVacPersonFor(v){
  const people=state.personal||[];
  if(v.personalId){const p=people.find(x=>String(x.id)===String(v.personalId));if(p)return p}
@@ -2610,11 +2638,11 @@ function guardarVacacion(){
  if(ultimoDia<inicio||fin<=ultimoDia){alert('La reincorporación debe ser posterior al último día de vacaciones.');return}
  const old=state.vacaciones.find(x=>x.id===id),v={id:id||'vac-'+Date.now(),personalId,nombre,inicio,ultimoDia,fin,obs,origen:'PediaHub',avisoProgramado:false};
  if(old)Object.assign(old,v);else state.vacaciones.push(v);
- guardarClave(KEYS.vacaciones,state.vacaciones);cerrarModal('modalVacacion');renderVacaciones();
+ guardarClave(KEYS.vacaciones,state.vacaciones);cerrarModal('modalVacacion');renderVacaciones();hpRenderVacationTicker();
  if(localStorage.getItem('hpjrm_vacation_alerts')==='1')hpVacScheduleUpcoming();
  toast('Vacaciones guardadas','ok');
 }
-function eliminarVacacion(id){confirmar('¿Eliminar este período de vacaciones?',()=>{state.vacaciones=state.vacaciones.filter(v=>v.id!==id);guardarClave(KEYS.vacaciones,state.vacaciones);renderVacaciones();toast('Período eliminado','ok')})}
+function eliminarVacacion(id){confirmar('¿Eliminar este período de vacaciones?',()=>{state.vacaciones=state.vacaciones.filter(v=>v.id!==id);guardarClave(KEYS.vacaciones,state.vacaciones);renderVacaciones();hpRenderVacationTicker();toast('Período eliminado','ok')})}
 async function hpVacationEnableAlerts(){try{await hpNotifPermission();localStorage.setItem('hpjrm_vacation_alerts','1');await hpVacScheduleUpcoming();renderVacaciones();toast('Avisos de vacaciones activados','ok')}catch(e){alert(e.message||'No se pudieron activar los avisos.')}}
 async function hpVacScheduleUpcoming(){
  if(!window.HPJRMNotifications)return;const now=hpNotifLocalDate();
