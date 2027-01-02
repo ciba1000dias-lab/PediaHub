@@ -1032,6 +1032,7 @@ body{padding:0!important}
       <button class="btn sm gris" onclick="calMes(1)">→</button>
     </div>
     <div class="cal-grid" id="calGrid"></div>
+     <div class="section-title" id="hpCalendarSelectedTitle">Agenda del día</div><div id="hpCalendarDayEvents"></div>
     <div style="margin-top:12px;font-size:.82em;display:flex;flex-wrap:wrap;gap:10px">
       <span><span style="display:inline-block;width:10px;height:10px;background:var(--verde);border-radius:50%"></span> Farmacología (2do martes)</span>
       <span><span style="display:inline-block;width:10px;height:10px;background:var(--morado);border-radius:50%"></span> Morbilidad+Mortalidad (3er martes)</span>
@@ -3744,38 +3745,39 @@ function generarActaReunion(){
   toast('Acta guardada','ok');
 }
 
+function hpCalendarDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function hpCalendarEvents(day){
+ const out=[],dt=new Date(day+'T12:00:00'),add=(title,type,detail='')=>out.push({title,type,detail});
+ const fm2=getSegundoMartes(new Date(dt.getFullYear(),dt.getMonth(),15)),mb3=getTercerMartes(new Date(dt.getFullYear(),dt.getMonth(),15)),calV=getViernesAlternos(new Date(dt.getFullYear(),dt.getMonth(),15)),ultV=getUltimoViernes(new Date(dt.getFullYear(),dt.getMonth(),15));
+ if(fm2&&hpCalendarDate(fm2)===day)add('Comité de Farmacología','f');
+ if(mb3&&hpCalendarDate(mb3)===day)add('Morbilidad + Mortalidad','m');
+ if(calV.some(x=>x&&hpCalendarDate(x)===day))add('Calidad HC','c');
+ if(ultV&&hpCalendarDate(ultV)===day)add('Reunión de Departamento','r');
+ (state.cronograma||[]).filter(x=>x.fecha===day).forEach(x=>add(x.act||'Actividad docente','d',x.resp||x.tipo||''));
+ hpMgmtRead('agenda').filter(x=>x.date===day&&!x.done).forEach(x=>add('Compromiso: '+x.title,'a',x.owner||''));
+ hpMgmtRead('acuerdos').filter(x=>x.date===day&&!['Cumplido','No cumplido'].includes(x.status)).forEach(x=>add('Acuerdo: '+x.title,'a',x.owner||''));
+ (state.vacaciones||[]).forEach(v=>{const p=hpVacPersonFor(v),name=p?.nombre||v.nombre||'Integrante';if(v.inicio===day)add('Inicio de vacaciones: '+name,'v');if(v.fin===day)add('Reincorporación: '+name,'v');if(v.inicio<day&&day<v.fin)add('De vacaciones: '+name,'v')});
+ return out;
+}
 function renderCalendario(){
-  const f=state.calendarioFecha;
-  const y=f.getFullYear(), m=f.getMonth();
-  $('calTitulo').textContent = f.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
-  const dias=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-  const first=new Date(y,m,1); const last=new Date(y,m+1,0);
-  const startDay=first.getDay();
-  const fm2=getSegundoMartes(new Date(y,m,15));
-  const mb3=getTercerMartes(new Date(y,m,15));
-  const calV=getViernesAlternos(new Date(y,m,15));
-  const ultV=getUltimoViernes(new Date(y,m,15));
-  const hoy=new Date(); hoy.setHours(0,0,0,0);
-  let html=dias.map(d=>`<div class="cal-h">${d}</div>`).join('');
-  for(let i=0;i<startDay;i++) html+='<div class="cal-d empty"></div>';
-  for(let d=1;d<=last.getDate();d++){
-    const dt=new Date(y,m,d);
-    const esHoy=dt.getTime()===hoy.getTime();
-    let dots=''; let eventos=[];
-    if(fm2 && dt.getTime()===fm2.getTime()){ dots+='<span class="dot f"></span>'; eventos.push('Comité de Farmacología'); }
-    if(mb3 && dt.getTime()===mb3.getTime()){ dots+='<span class="dot m"></span>'; eventos.push('Morbilidad + Mortalidad'); }
-    if(calV.some(x=>x&&x.getTime()===dt.getTime())){ dots+='<span class="dot c"></span>'; eventos.push('Calidad HC'); }
-    if(ultV && dt.getTime()===ultV.getTime()){ dots+='<span class="dot r"></span>'; eventos.push('Reunión de Departamento'); }
-    const clickAttr = eventos.length ? `onclick="mostrarEventosDia('${dt.toISOString().slice(0,10)}','${eventos.join(' · ').replace(/'/g,"\'")}')"` : '';
-    html+=`<div class="cal-d ${esHoy?'hoy':''}" ${clickAttr}>${d}${dots}</div>`;
-  }
-  $('calGrid').innerHTML=html;
+ const f=state.calendarioFecha,y=f.getFullYear(),m=f.getMonth();
+ $('calTitulo').textContent=f.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+ const dias=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],first=new Date(y,m,1),last=new Date(y,m+1,0),startDay=first.getDay(),hoy=hpCalendarDate(new Date());
+ let html=dias.map(d=>'<div class="cal-h">'+d+'</div>').join('');
+ for(let i=0;i<startDay;i++)html+='<div class="cal-d empty"></div>';
+ for(let d=1;d<=last.getDate();d++){
+  const day=hpCalendarDate(new Date(y,m,d)),events=hpCalendarEvents(day),types=[...new Set(events.map(e=>e.type))];
+  const dots=types.map(t=>'<span class="dot '+({f:'f',m:'m',c:'c',r:'r',d:'c',a:'m',v:'r'}[t]||'f')+'"></span>').join('');
+  html+='<button type="button" class="cal-d '+(day===hoy?'hoy':'')+'" onclick="mostrarEventosDia(\''+day+'\')">'+d+dots+'</button>';
+ }
+ $('calGrid').innerHTML=html;
+ const selected=window.hpCalendarSelected||hoy;
+ $('hpCalendarSelectedTitle').textContent='Agenda del '+fmtD(selected);
+ const events=hpCalendarEvents(selected);
+ $('hpCalendarDayEvents').innerHTML=events.length?events.map(e=>'<div class="mini-item"><span class="ico">📌</span><div class="body"><div class="t">'+esc(e.title)+'</div><div class="s">'+esc(e.detail||'')+'</div></div></div>').join(''):'<div class="alert">No hay actividades registradas para esta fecha.</div>';
 }
-function calMes(delta){ state.calendarioFecha.setMonth(state.calendarioFecha.getMonth()+delta); renderCalendario(); }
-function mostrarEventosDia(fecha, eventos){
-  mostrarModal('Eventos del día', `<b>${fmtD(fecha)}</b><br><br>${esc(eventos).replace(/ · /g,'<br>• ')}`);
-}
-
+function calMes(delta){state.calendarioFecha.setMonth(state.calendarioFecha.getMonth()+delta);renderCalendario()}
+function mostrarEventosDia(fecha){window.hpCalendarSelected=fecha;renderCalendario()}
 function renderPlantillas(){
   const list=[...state.plantillas].reverse();
   $('plLista').innerHTML = list.length? list.map(p=>`
