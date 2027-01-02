@@ -3854,7 +3854,7 @@ function setTema(t){ document.documentElement.dataset.theme=t; state.config.tema
 function setFs(s){ document.documentElement.dataset.fs=s; state.config.fs=s; guardarClave(KEYS.config,state.config); toast('Fuente: '+s,'ok'); }
 function setFont(f){ document.documentElement.dataset.font=f; state.config.font=f; guardarClave(KEYS.config,state.config); toast('Tipografía: '+f,'ok'); }
 function exportarTodo(){
-  const data={version:state.version, timestamp:nowISO(), datos:state, personal:state.personal, pami:state.pami, notas:state.notas, cronograma:state.cronograma, fugas:state.fugas, medicamentos:state.medicamentos, plantillas:state.plantillas, config:state.config};
+  const data={version:state.version, timestamp:nowISO(), datos:state, personal:state.personal, pami:state.pami, notas:state.notas, cronograma:state.cronograma, fugas:state.fugas, medicamentos:state.medicamentos, plantillas:state.plantillas, config:state.config, gestion:{agenda:hpMgmtRead('agenda'),acuerdos:hpMgmtRead('acuerdos'),bitacora:hpMgmtRead('bitacora'),disponibilidad:hpMgmtRead('disponibilidad')}};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='hpjrm_backup_'+hoyISO()+'.json'; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -3877,6 +3877,7 @@ function importarTodo(ev){
         if(Array.isArray(d.medicamentos)) state.medicamentos=d.medicamentos;
         if(Array.isArray(d.plantillas)) state.plantillas=d.plantillas;
         if(d.config && typeof d.config==='object') state.config=d.config;
+        if(d.gestion&&typeof d.gestion==='object'){['agenda','acuerdos','bitacora','disponibilidad'].forEach(k=>{if(Array.isArray(d.gestion[k]))hpMgmtWrite(k,d.gestion[k])})}
         guardarDatos(); guardarClave(KEYS.personal,state.personal); guardarClave(KEYS.pami,state.pami);
         guardarClave(KEYS.notas,state.notas); guardarClave(KEYS.cronograma,state.cronograma);
         guardarClave(KEYS.fugas,state.fugas); guardarClave(KEYS.medicamentos,state.medicamentos);
@@ -3892,6 +3893,7 @@ function borrarTodo(){
   confirmar('¿Borrar TODOS los datos? Esta acción no se puede deshacer.', ()=>{
     confirmar('Confirme una vez más: se eliminarán auditorías, personal, PAMI, fugas, medicamentos, etc.', ()=>{
       Object.values(KEYS).forEach(k=>localStorage.removeItem(k));
+      Object.values(HP_MGMT_KEYS).forEach(k=>localStorage.removeItem(k));
       state.revisiones=[]; state.personal=[]; state.pami=[]; state.notas=[]; state.cronograma=[];
       state.fugas=[]; state.medicamentos=[]; state.plantillas=[]; state.actasFarmacologia=[];
       state.actasCasos=[]; state.actasMortalidad=[]; state.actasMorbilidad=[]; state.actasCalidad=[];
