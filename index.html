@@ -4031,15 +4031,23 @@ async function hpRequestUnlock(){
   hpAuthBusy=false;if(button){button.disabled=false;button.textContent='Autenticar para entrar';}
  }
 }
+function hpStartNativeAuth(){
+ hpShowAuth();
+ if(window.HPJRMAuth?.authenticate&&window.HPJRMVaultStorage){hpRequestUnlock();}
+ else{
+  const error=document.getElementById('hpAuthError');if(error)error.textContent='Preparando el acceso seguro…';
+  window.addEventListener('hpjrm-native-bridge-ready',()=>hpRequestUnlock(),{once:true});
+  setTimeout(()=>{if(!window.HPJRMAuth){const e=document.getElementById('hpAuthError');if(e)e.textContent='No se pudo cargar el módulo de seguridad. Cierra y vuelve a abrir la aplicación.';}},10000);
+ }
+ if(window.HPJRMApp?.addListener)window.HPJRMApp.addListener('appStateChange',({isActive})=>{
+  if(!isActive){hpAuthUnlocked=false;hpShowAuth();}
+  else if(!hpAuthUnlocked)hpRequestUnlock();
+ });
+}
 window.addEventListener('load',()=>{
- if(window.Capacitor?.isNativePlatform?.()){
-  hpShowAuth();hpRequestUnlock();
-  if(window.HPJRMApp?.addListener)window.HPJRMApp.addListener('appStateChange',({isActive})=>{
-   if(!isActive){hpAuthUnlocked=false;hpShowAuth();}
-   else if(!hpAuthUnlocked)hpRequestUnlock();
-  });
- }else{
-  /* La versión web mantiene acceso local; el control biométrico real se aplica en Android nativo. */
+ if(window.Capacitor?.isNativePlatform?.())hpStartNativeAuth();
+ else{
+  /* La versión web conserva el funcionamiento local; tendrá su propia clave de acceso. */
   initApp();
  }
 });
@@ -4466,7 +4474,7 @@ async function mpImport(e){const f=e.target.files?.[0];if(!f)return;try{const x=
   if(window.Capacitor&&typeof window.Capacitor.isNativePlatform==='function'&&window.Capacitor.isNativePlatform()){
     const bridge=document.createElement('script');
     bridge.src='./native-bridge.js';
-    bridge.onload=()=>console.info('Puente nativo HPJRM disponible');
+    bridge.onload=()=>{console.info('Puente nativo HPJRM disponible');window.dispatchEvent(new Event('hpjrm-native-bridge-ready'));};
     bridge.onerror=()=>console.warn('Puente nativo no disponible; se utilizará impresión del navegador');
     document.head.appendChild(bridge);
   }
