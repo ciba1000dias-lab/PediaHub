@@ -750,7 +750,14 @@ body{padding:0!important}
         <button onclick="abrirModalMedicamento()"><b>✚</b><span>Inventario</span></button>
         <button onclick="abrirModalFuga()"><b>↗</b><span>Registrar fuga</span></button>
         <button onclick="navigateTo('calendario')"><b>▣</b><span>Calendario</span></button>
-      </div>  <section class="hp-priority-section">
+      </div>
+    </section>
+    <section class="hp-panel hp-committee-panel">
+      <div class="hp-panel-head"><div><span class="hp-eyebrow">AGENDA INSTITUCIONAL</span><h3>Próximos comités</h3></div><button class="hp-text-action" onclick="navigateTo('calendario')">Ver calendario →</button></div>
+      <div id="inicioComites" class="mini-list"></div>
+    </section>
+  </div>
+  <section class="hp-priority-section">
     <div class="hp-panel-head"><div><span class="hp-eyebrow">ACCESO INMEDIATO</span><h3>Módulos de uso frecuente</h3></div><span class="hp-panel-tag">Prioridad</span></div>
     <div class="hp-priority-grid">
       <button class="hp-priority-card hp-priority-memory" onclick="navigateTo('mp-pacientes')"><span class="hp-priority-icon">✚</span><strong>Memoria Pediátrica</strong><small>Pacientes, antecedentes y hospitalizaciones</small><span class="hp-priority-go">Abrir módulo →</span></button>
@@ -760,13 +767,6 @@ body{padding:0!important}
   </section>
   <div class="hp-kpi-head"><div><span class="hp-eyebrow">VISIÓN GENERAL</span><h2>Indicadores del servicio</h2></div><span class="hp-live"><i></i> Datos locales</span></div>
   <div class="stat-grid hp-kpis" id="inicioStats"></div>
-
-    </section>
-    <section class="hp-panel hp-committee-panel">
-      <div class="hp-panel-head"><div><span class="hp-eyebrow">AGENDA INSTITUCIONAL</span><h3>Próximos comités</h3></div><button class="hp-text-action" onclick="navigateTo('calendario')">Ver calendario →</button></div>
-      <div id="inicioComites" class="mini-list"></div>
-    </section>
-  </div>
   <section class="hp-panel hp-module-overview">
     <div class="hp-panel-head"><div><span class="hp-eyebrow">ÁREAS DE TRABAJO</span><h3>Acceso a módulos</h3></div></div>
     <div class="hp-module-grid">
