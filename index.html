@@ -853,6 +853,7 @@ body{padding:0!important}
     <div class="btn-group">
       <button class="btn verde" onclick="abrirModalPersonal()">➕ Añadir</button>
       <button class="btn cyan" onclick="importarPersonalDesdeEquipos()">📥 Importar equipos</button>
+      <button class="btn ghost sm" onclick="document.getElementById('hpDutyBackupInput').click()">Importar teléfonos JSON</button><input id="hpDutyBackupInput" type="file" accept=".json,application/json" hidden onchange="hpImportDutyDirectory(event)">
       <button class="btn rojo sm" onclick="borrarPersonalTodo()">🗑️ Borrar todo</button>
     </div>
   </div>
