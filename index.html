@@ -2748,8 +2748,7 @@ function renderTablaFirmas(firmantes){
   const jefe=(state.config.jefe||'Dr. Rodney Jáuregui Alonso').trim(), personal=state.personal||[], filas=[], vistos=new Set();
   const agregar=(nombre,rp,cargo='')=>{const n=(nombre||'').trim();if(!n)return;const k=n.toLowerCase();if(vistos.has(k))return;vistos.add(k);filas.push({nombre:n,rp:rp||'',cargo});};
   const pj=personal.find(p=>(p.nombre||'').trim().toLowerCase()===jefe.toLowerCase()); agregar(jefe,pj?.rp||'',state.config.cargo||'Jefe del Servicio de Pediatría');
-  const lista=Array.isArray(firmantes)?firmantes:(firmantes||'').split(/[,;\
-]+/).map(nombre=>({nombre:nombre.trim()}));
+  const lista=Array.isArray(firmantes)?firmantes:(firmantes||'').split(/[,;\\n]+/).map(nombre=>({nombre:nombre.trim()}));
   lista.forEach(item=>{const nombre=typeof item==='string'?item:item?.nombre||'';const p=personal.find(x=>(x.nombre||'').trim().toLowerCase()===nombre.trim().toLowerCase());agregar(nombre,typeof item==='string'?(p?.rp||''):(item?.rp||p?.rp||''));});
   return '<table class="print-signature-table"><thead><tr><th>Nombre y apellidos</th><th>Registro profesional</th><th>Firma</th><th>Cuño</th></tr></thead><tbody>'+filas.map(p=>'<tr><td class="sig-name">'+esc(p.nombre)+(p.cargo?'<span class="sig-role">'+esc(p.cargo)+'</span>':'')+'</td><td class="sig-rp">'+esc(p.rp)+'</td><td class="sig-sign"></td><td class="sig-stamp"></td></tr>').join('')+'</tbody></table>';
 }
