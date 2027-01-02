@@ -4504,10 +4504,23 @@ function hpAgendaAdd(){
 }
 function hpAgendaToggle(id){const a=hpMgmtRead('agenda'),x=a.find(v=>v.id===id);if(x)x.done=!x.done;hpMgmtWrite('agenda',a);hpRenderAgenda()}
 function hpAgendaDelete(id){confirmar('¿Eliminar este compromiso?',()=>{hpMgmtWrite('agenda',hpMgmtRead('agenda').filter(x=>x.id!==id));hpRenderAgenda()})}
+function hpMgmtAlertSummary(){
+ const today=hpMgmtToday(),agenda=hpMgmtRead('agenda'),agreements=hpMgmtRead('acuerdos'),vac=(state.vacaciones||[]);
+ const overdueA=agenda.filter(x=>!x.done&&x.date<today),dueA=agenda.filter(x=>!x.done&&x.date>=today&&x.date<=hpMgmtOffset(today,7));
+ const overdueC=agreements.filter(x=>!['Cumplido','No cumplido'].includes(x.status)&&x.date<today),dueC=agreements.filter(x=>!['Cumplido','No cumplido'].includes(x.status)&&x.date>=today&&x.date<=hpMgmtOffset(today,7));
+ const returns=vac.filter(x=>x.fin>=today&&x.fin<=hpMgmtOffset(today,7));
+ const parts=[];
+ if(overdueA.length)parts.push('<div class="alert rojo"><b>Compromisos vencidos: '+overdueA.length+'</b>'+overdueA.map(x=>' · '+esc(x.title)).join('')+'</div>');
+ if(overdueC.length)parts.push('<div class="alert rojo"><b>Acuerdos vencidos: '+overdueC.length+'</b>'+overdueC.map(x=>' · '+esc(x.title)).join('')+'</div>');
+ if(dueA.length||dueC.length)parts.push('<div class="alert amarillo"><b>Próximos 7 días</b> · '+dueA.length+' compromisos y '+dueC.length+' acuerdos con fecha próxima.</div>');
+ if(returns.length)parts.push('<div class="alert"><b>Reincorporaciones en los próximos 7 días: '+returns.length+'</b>'+returns.map(x=>' · '+esc(hpVacPersonFor(x)?.nombre||x.nombre)+' ('+hpVacFmt(x.fin)+')').join('')+'</div>');
+ return parts.join('');
+}
+function hpMgmtOffset(date,n){const d=new Date(date+'T12:00:00');d.setDate(d.getDate()+n);return hpCalendarDate(d)}
 function hpRenderAgenda(){
  const node=$('hpAgendaList');if(!node)return;const a=hpMgmtRead('agenda').sort((x,y)=>(x.done-y.done)||x.date.localeCompare(y.date));
  if(!$('hpAgendaDate').value)$('hpAgendaDate').value=hpMgmtToday();
- node.innerHTML=a.length?a.map(x=>'<article class="card"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" '+(x.done?'checked':'')+' onchange="hpAgendaToggle(\''+x.id+'\')"><div style="flex:1"><b style="'+(x.done?'text-decoration:line-through;opacity:.65':'')+'">'+esc(x.title)+'</b><div style="font-size:.85em;color:var(--g500)">'+hpMgmtDate(x.date)+' · '+esc(x.owner||'Sin responsable')+' · '+esc(x.priority)+'</div></div><button class="btn sm rojo" onclick="hpAgendaDelete(\''+x.id+'\')">Eliminar</button></div></article>').join(''):'<div class="alert">No hay compromisos registrados.</div>';
+ node.innerHTML=hpMgmtAlertSummary()+(a.length?a.map(x=>'<article class="card"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" '+(x.done?'checked':'')+' onchange="hpAgendaToggle(\''+x.id+'\')"><div style="flex:1"><b style="'+(x.done?'text-decoration:line-through;opacity:.65':'')+'">'+esc(x.title)+'</b><div style="font-size:.85em;color:var(--g500)">'+hpMgmtDate(x.date)+' · '+esc(x.owner||'Sin responsable')+' · '+esc(x.priority)+'</div></div><button class="btn sm rojo" onclick="hpAgendaDelete(\''+x.id+'\')">Eliminar</button></div></article>').join(''):'<div class="alert">No hay compromisos registrados.</div>';
 }
 function hpAgreementAdd(){
  const title=$('hpAgreementText').value.trim(),date=$('hpAgreementDate').value,source=$('hpAgreementSource').value.trim(),owner=$('hpAgreementOwner').value.trim();
@@ -4520,7 +4533,7 @@ function hpAgreementDelete(id){confirmar('¿Eliminar este acuerdo?',()=>{hpMgmtW
 function hpRenderAgreements(){
  const node=$('hpAgreementList');if(!node)return;const a=hpMgmtRead('acuerdos').sort((x,y)=>x.date.localeCompare(y.date));
  if(!$('hpAgreementDate').value)$('hpAgreementDate').value=hpMgmtToday();
- node.innerHTML=a.length?a.map(x=>'<article class="card"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b>'+esc(x.title)+'</b><div style="font-size:.85em;color:var(--g500)">'+hpMgmtDate(x.date)+' · '+esc(x.owner)+' · '+esc(x.source||'Sin origen especificado')+'</div><div class="field" style="margin-top:8px"><select onchange="hpAgreementStatus(\''+x.id+'\',this.value)"><option '+(x.status==='Pendiente'?'selected':'')+'>Pendiente</option><option '+(x.status==='En curso'?'selected':'')+'>En curso</option><option '+(x.status==='Cumplido'?'selected':'')+'>Cumplido</option><option '+(x.status==='No cumplido'?'selected':'')+'>No cumplido</option></select></div></div><button class="btn sm rojo" onclick="hpAgreementDelete(\''+x.id+'\')">Eliminar</button></div></article>').join(''):'<div class="alert">No hay acuerdos registrados.</div>';
+ node.innerHTML=hpMgmtAlertSummary()+(a.length?a.map(x=>'<article class="card"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b>'+esc(x.title)+'</b><div style="font-size:.85em;color:var(--g500)">'+hpMgmtDate(x.date)+' · '+esc(x.owner)+' · '+esc(x.source||'Sin origen especificado')+'</div><div class="field" style="margin-top:8px"><select onchange="hpAgreementStatus(\''+x.id+'\',this.value)"><option '+(x.status==='Pendiente'?'selected':'')+'>Pendiente</option><option '+(x.status==='En curso'?'selected':'')+'>En curso</option><option '+(x.status==='Cumplido'?'selected':'')+'>Cumplido</option><option '+(x.status==='No cumplido'?'selected':'')+'>No cumplido</option></select></div></div><button class="btn sm rojo" onclick="hpAgreementDelete(\''+x.id+'\')">Eliminar</button></div></article>').join(''):'<div class="alert">No hay acuerdos registrados.</div>';
 }
 function hpBitacoraAdd(){
  const date=$('hpLogDate').value,category=$('hpLogCategory').value,title=$('hpLogTitle').value.trim(),body=$('hpLogBody').value.trim();
