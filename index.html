@@ -3980,7 +3980,7 @@ async function hpImportDutyDirectory(event){
    if(target){target.telefono=String(source.telefono).trim();if(!target.rp&&source.rp)target.rp=source.rp;if(!target.equipo&&source.equipo)target.equipo=String(source.equipo);updated++;}
    else{state.personal.push({id:source.id||uuid(),nombre:String(source.nombre).trim(),rp:source.rp||'',nivel:source.nivel||'Especialista en Pediatría',equipo:source.equipo?String(source.equipo):'',telefono:String(source.telefono).trim()});added++;}
   }
-  guardarClave(KEYS.personal,state.personal);renderPersonal();hpRenderDutyCallCard();
+  guardarClave(KEYS.personal,state.personal);hpRenderDutyCallCard();
   toast('Directorio actualizado: '+updated+' actualizados, '+added+' añadidos','ok');
  }catch(e){console.error(e);alert('No se pudo importar el directorio: '+e.message);}
  finally{event.target.value='';}
