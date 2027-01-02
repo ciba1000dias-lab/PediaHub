@@ -311,7 +311,7 @@ body{padding:0!important}
 .view .mini-item{background:#f8fafb;border:1px solid #e9eef1;border-radius:9px;padding:10px}
 .progress-sticky{position:sticky;top:0;z-index:5;background:#f2f5f8;padding:0 0 10px}
 /* Dashboard */
-.hp-welcome{min-height:160px;border-radius:16px;padding:25px 28px;display:flex;align-items:center;justify-content:space-between;overflow:hidden;position:relative;color:white;background:linear-gradient(112deg,#12344d,#1d5b70 64%,#16877f);box-shadow:0 13px 30px #163e5526;margin-bottom:22px}
+.hp-welcome{min-height:126px;border-radius:16px;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;overflow:hidden;position:relative;color:white;background:linear-gradient(112deg,#12344d,#1d5b70 64%,#16877f);box-shadow:0 13px 30px #163e5526;margin-bottom:12px}
 .hp-welcome:after{content:"";position:absolute;width:270px;height:270px;border:1px solid #ffffff1b;border-radius:50%;right:10%;top:-145px;box-shadow:0 0 0 24px #ffffff08,0 0 0 50px #ffffff06}
 .hp-eyebrow{display:block;font-size:9px;letter-spacing:1.45px;font-weight:850;color:#7c9aab;margin-bottom:7px}
 .hp-welcome .hp-eyebrow{color:#b4d8d9}
@@ -726,16 +726,6 @@ body{padding:0!important}
   </div>
   <div id="inicioBorrador"></div>
   <div id="hpDutyCallCard"></div>
-  <section class="hp-priority-section">
-    <div class="hp-panel-head"><div><span class="hp-eyebrow">ACCESO INMEDIATO</span><h3>Módulos de uso frecuente</h3></div><span class="hp-panel-tag">Prioridad</span></div>
-    <div class="hp-priority-grid">
-      <button class="hp-priority-card hp-priority-memory" onclick="navigateTo('mp-pacientes')"><span class="hp-priority-icon">✚</span><strong>Memoria Pediátrica</strong><small>Pacientes, antecedentes y hospitalizaciones</small><span class="hp-priority-go">Abrir módulo →</span></button>
-      <button class="hp-priority-card hp-priority-fugas" onclick="navigateTo('fugas')"><span class="hp-priority-icon">↗</span><strong>Fugas hospitalarias</strong><small>Registro y seguimiento de eventos</small><span class="hp-priority-go">Abrir módulo →</span></button>
-      <button class="hp-priority-card hp-priority-auditor" onclick="navigateTo('auditor')"><span class="hp-priority-icon">▤</span><strong>Auditoría de HC</strong><small>Iniciar o continuar una revisión</small><span class="hp-priority-go">Abrir módulo →</span></button>
-    </div>
-  </section>
-  <div class="hp-kpi-head"><div><span class="hp-eyebrow">VISIÓN GENERAL</span><h2>Indicadores del servicio</h2></div><span class="hp-live"><i></i> Datos locales</span></div>
-  <div class="stat-grid hp-kpis" id="inicioStats"></div>
   <div class="hp-dashboard-grid">
     <section class="hp-panel hp-chart-panel">
       <div class="hp-panel-head"><div><span class="hp-eyebrow">EVOLUCIÓN</span><h3>Actividad registrada</h3></div><span class="hp-panel-tag">Últimos 6 meses</span></div>
@@ -760,7 +750,17 @@ body{padding:0!important}
         <button onclick="abrirModalMedicamento()"><b>✚</b><span>Inventario</span></button>
         <button onclick="abrirModalFuga()"><b>↗</b><span>Registrar fuga</span></button>
         <button onclick="navigateTo('calendario')"><b>▣</b><span>Calendario</span></button>
-      </div>
+      </div>  <section class="hp-priority-section">
+    <div class="hp-panel-head"><div><span class="hp-eyebrow">ACCESO INMEDIATO</span><h3>Módulos de uso frecuente</h3></div><span class="hp-panel-tag">Prioridad</span></div>
+    <div class="hp-priority-grid">
+      <button class="hp-priority-card hp-priority-memory" onclick="navigateTo('mp-pacientes')"><span class="hp-priority-icon">✚</span><strong>Memoria Pediátrica</strong><small>Pacientes, antecedentes y hospitalizaciones</small><span class="hp-priority-go">Abrir módulo →</span></button>
+      <button class="hp-priority-card hp-priority-fugas" onclick="navigateTo('fugas')"><span class="hp-priority-icon">↗</span><strong>Fugas hospitalarias</strong><small>Registro y seguimiento de eventos</small><span class="hp-priority-go">Abrir módulo →</span></button>
+      <button class="hp-priority-card hp-priority-auditor" onclick="navigateTo('auditor')"><span class="hp-priority-icon">▤</span><strong>Auditoría de HC</strong><small>Iniciar o continuar una revisión</small><span class="hp-priority-go">Abrir módulo →</span></button>
+    </div>
+  </section>
+  <div class="hp-kpi-head"><div><span class="hp-eyebrow">VISIÓN GENERAL</span><h2>Indicadores del servicio</h2></div><span class="hp-live"><i></i> Datos locales</span></div>
+  <div class="stat-grid hp-kpis" id="inicioStats"></div>
+
     </section>
     <section class="hp-panel hp-committee-panel">
       <div class="hp-panel-head"><div><span class="hp-eyebrow">AGENDA INSTITUCIONAL</span><h3>Próximos comités</h3></div><button class="hp-text-action" onclick="navigateTo('calendario')">Ver calendario →</button></div>
