@@ -4184,6 +4184,34 @@ async function mpPrint(id){
   <h2>HOSPITALIZACIONES EN HPJRM</h2>${episodes}
   <footer class="print-footer">Documento generado desde registros locales de PediaRegistro. Verificar la información antes de su utilización clínica.</footer>
   <div class="print-colophon">Guardianes de la Salud de los niños Artemiseños</div></main>
+
+
+</body></html>`;
+  if(window.HPJRMPrinter?.printHtml){
+    try{await window.HPJRMPrinter.printHtml({html});return;}
+    catch(e){console.warn('No se pudo imprimir con el servicio nativo',e);}
+  }
+  const w=window.open('','_blank');
+  if(!w){alert('Permite ventanas emergentes para generar el informe.');return;}
+  w.addEventListener('load',()=>w.print(),{once:true});
+  w.document.open();w.document.write(html);w.document.close();
+}
+
+async function mpExport(){if(!mpReady)return;const data=await mpAll();const blob=new Blob([JSON.stringify({schema:'hpjrm-memoria-pediatrica',version:1,exportedAt:new Date().toISOString(),patients:data},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='respaldo-pediaregistro-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);document.getElementById('mpBackupMsg').textContent=`Respaldo exportado: ${data.length} registro(s).`}
+async function mpImport(e){const f=e.target.files?.[0];if(!f)return;try{const x=JSON.parse(await f.text());if(x.schema!=='hpjrm-memoria-pediatrica'||!Array.isArray(x.patients))throw Error('Formato no reconocido');if(!confirm(`Se incorporarán ${x.patients.length} registros. Los registros con el mismo identificador serán actualizados. ¿Continuar?`))return;for(const p of x.patients){if(!p.id||!p.name||!p.dob)continue;await mpPut(p)}await mpSearchPatients();document.getElementById('mpBackupMsg').textContent=`Importación completada: ${x.patients.length} registro(s) procesados.`;}catch(err){alert('No se pudo importar: archivo inválido o incompatible.')}finally{e.target.value=''}}
+</script>
+
+<script>
+(function(){
+  if(window.Capacitor&&typeof window.Capacitor.isNativePlatform==='function'&&window.Capacitor.isNativePlatform()){
+    const bridge=document.createElement('script');
+    bridge.src='./native-bridge.js';
+    bridge.onload=()=>console.info('Puente nativo HPJRM disponible');
+    bridge.onerror=()=>console.warn('Puente nativo no disponible; se utilizará impresión del navegador');
+    document.head.appendChild(bridge);
+  }
+})();
+</script>
 <script>
 /* Centro de notificaciones · persistencia local y programación Android */
 const HP_NOTIF_KEY='hpjrm_notification_center_v1';
@@ -4294,33 +4322,6 @@ document.addEventListener('DOMContentLoaded',()=>{
  hpNotificationClearForm();hpNotificationRender();
  if(window.HPJRMNotifications)hpNotifEnsureListeners();
 });
-</script>
-
-</body></html>`;
-  if(window.HPJRMPrinter?.printHtml){
-    try{await window.HPJRMPrinter.printHtml({html});return;}
-    catch(e){console.warn('No se pudo imprimir con el servicio nativo',e);}
-  }
-  const w=window.open('','_blank');
-  if(!w){alert('Permite ventanas emergentes para generar el informe.');return;}
-  w.addEventListener('load',()=>w.print(),{once:true});
-  w.document.open();w.document.write(html);w.document.close();
-}
-
-async function mpExport(){if(!mpReady)return;const data=await mpAll();const blob=new Blob([JSON.stringify({schema:'hpjrm-memoria-pediatrica',version:1,exportedAt:new Date().toISOString(),patients:data},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='respaldo-pediaregistro-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);document.getElementById('mpBackupMsg').textContent=`Respaldo exportado: ${data.length} registro(s).`}
-async function mpImport(e){const f=e.target.files?.[0];if(!f)return;try{const x=JSON.parse(await f.text());if(x.schema!=='hpjrm-memoria-pediatrica'||!Array.isArray(x.patients))throw Error('Formato no reconocido');if(!confirm(`Se incorporarán ${x.patients.length} registros. Los registros con el mismo identificador serán actualizados. ¿Continuar?`))return;for(const p of x.patients){if(!p.id||!p.name||!p.dob)continue;await mpPut(p)}await mpSearchPatients();document.getElementById('mpBackupMsg').textContent=`Importación completada: ${x.patients.length} registro(s) procesados.`;}catch(err){alert('No se pudo importar: archivo inválido o incompatible.')}finally{e.target.value=''}}
-</script>
-
-<script>
-(function(){
-  if(window.Capacitor&&typeof window.Capacitor.isNativePlatform==='function'&&window.Capacitor.isNativePlatform()){
-    const bridge=document.createElement('script');
-    bridge.src='./native-bridge.js';
-    bridge.onload=()=>console.info('Puente nativo HPJRM disponible');
-    bridge.onerror=()=>console.warn('Puente nativo no disponible; se utilizará impresión del navegador');
-    document.head.appendChild(bridge);
-  }
-})();
 </script>
 </body>
 </html>
